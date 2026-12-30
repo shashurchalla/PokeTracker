@@ -33,5 +33,14 @@
   {"id":"ultra-moon","name":"Ultra Moon","region":"Alola","kind":"main","ready":true,"checked":false},
   {"id":"sword","name":"Sword","region":"Galar","kind":"main","ready":true,"checked":false},
   {"id":"shield","name":"Shield","region":"Galar","kind":"main","ready":true,"checked":false},
-  {"id":"crystal-advance-redux","name":"Crystal Advance Redux","region":"Johto","kind":"hack","hackVersion":null,"ready":true,"checked":false}
+  {"id":"crystal-advance-redux","name":"Crystal Advance Redux","region":"Johto","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"blue-kaizo","name":"Blue Kaizo","region":"Kanto","kind":"hack","hackVersion":"2026 update","ready":true,"checked":false},
+  {"id":"yellow-kaizo","name":"Yellow Kaizo","region":"Kanto","kind":"hack","hackVersion":"1.0.5","ready":true,"checked":false},
+  {"id":"crystal-kaizo","name":"Crystal Kaizo","region":"Johto","kind":"hack","hackVersion":"2026 update","ready":true,"checked":false},
+  {"id":"crystal-kaizo-plus","name":"Crystal Kaizo Plus","region":"Johto","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"emerald-kaizo","name":"Emerald Kaizo","region":"Hoenn","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"platinum-kaizo","name":"Platinum Kaizo","region":"Sinnoh","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"radical-red","name":"Radical Red","region":"Kanto","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"renegade-platinum","name":"Renegade Platinum","region":"Sinnoh","kind":"hack","hackVersion":null,"ready":true,"checked":false},
+  {"id":"unbound","name":"Unbound","region":"Borrius","kind":"hack","hackVersion":null,"ready":true,"checked":false}
 ]

@@ -13,7 +13,6 @@ export function GameRow({ game, text, children }: { game: GameInfo; text?: strin
         <strong>{game.kind === 'main' ? game.name : fullName(game)}</strong>
         <span>{text ?? (game.kind === 'custom' ? 'Made by you' : game.kind === 'hack' ? `${game.region}, ROM hack` : game.region)}</span>
       </span>
-      {!game.checked && <span className="tag tag-small tag-plain">Unchecked</span>}
       {children}
     </span>
   );

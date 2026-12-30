@@ -16,6 +16,10 @@ export function CreditsPage() {
           <h2>Game information</h2>
           <p>Names, types and evolutions come from PokéAPI. Most routes and gym levels come from Nuzlocke Tracker by domtronn.</p>
           <p>
+            The Kaizo games are by SinisterHoodedFigure, with later versions by CreamElDudJafar and MrLuapmail. Their levels come from the files the makers
+            share, and from the PKCalc damage calculator. PokéTracker has no part of any game in it, only the names of places and the levels of gym leaders.
+          </p>
+          <p>
             <a href="/credits.txt">Read their licenses</a>
           </p>
         </section>

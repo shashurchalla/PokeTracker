@@ -41,7 +41,6 @@ export function LibraryPage() {
             Your custom games didn't load. {custom.message}
           </p>
         )}
-        <p className="muted">"Unchecked" means the route and levels haven't been compared with the game yet, so some may be off.</p>
         <ul className="game-list">
           {games.map((g) => {
             const own = mine.find((m) => m.id === g.id);
