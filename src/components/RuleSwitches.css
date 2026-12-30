@@ -1,0 +1,7 @@
+.rule-switches { display: grid; gap: 12px; }
+.rule-switch { min-width: 0; padding: 12px 16px; border-radius: var(--r-card); background: var(--panel); }
+.rule-switch-own { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
+.rule-switch-own .switch { flex: 1; min-width: 0; }
+.rule-own { display: flex; align-items: flex-end; gap: 10px; }
+.rule-own .field { flex: 1; }
+@media (min-width: 900px) { .rule-switches { grid-template-columns: 1fr 1fr; } .rule-own { grid-column: 1 / -1; } }

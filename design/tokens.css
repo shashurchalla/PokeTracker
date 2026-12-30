@@ -34,6 +34,32 @@
   --player-2-tag: #F59AC0;  --player-2-chart: #D55181;
   --player-3-tag: #7FD0FF;  --player-3-chart: #3E95DB;
 
+  /* on red headers and other strong colors, the same in dark and light */
+  --on-red: #F5F6FA;
+  --night: #1A1D29;
+  --header-track: #A01B20;
+  --gold-text: #FFC94A;     /* gold as lettering on a panel */
+  --selected: #F5F6FA;  --selected-ink: #11131B;
+  --field-line: transparent;
+  --field-off: #6B7080;
+  --shade: rgba(5, 7, 14, .66);
+  --bar: #3E95DB;
+  --null-header: #4A4A4A;
+  --league: #BE93DC;
+
+  /* rule kinds */
+  --kind-catching: #63BB5B;  --kind-battling: #F0787C;  --kind-own: #6DBAD6;
+
+  /* thumbnails: strong color, and tint for the card behind */
+  --look-green: #4DB88A;  --look-green-tint: #243A38;
+  --look-red: #F0787C;  --look-red-tint: #42303A;
+  --look-blue: #9DB2DE;  --look-blue-tint: #303A50;
+  --look-sky: #6DBAD6;  --look-sky-tint: #26394A;
+  --look-sand: #DDAA6C;  --look-sand-tint: #413830;
+  --look-leaf: #8DBB55;  --look-leaf-tint: #303D2E;
+  --look-purple: #BE93DC;  --look-purple-tint: #383049;
+  --look-gray: #A6ADBF;  --look-gray-tint: #343845;
+
   /* corners */
   --r-card: 16px;
   --r-panel: 20px;
@@ -59,4 +85,52 @@
   --type-dark: #8B8EA3;  --type-dark-tint: #2E313F;
   --type-steel: #6FA3B8;  --type-steel-tint: #2B3A46;
   --type-fairy: #EC8FE6;  --type-fairy-tint: #433349;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #EEF0F6;
+  --panel: #FFFFFF;
+  --raised: #DADEE9;
+  --lost: #A9AFC0;
+  --line: #B4BACB;
+  --line-soft: #DADEE9;
+  --outline: #737B95;
+  --text: #1A1D29;
+  --text-soft: #3A4053;
+  --text-muted: #525970;
+  --red-line: #D8363A;
+  --red-text: #B3161B;
+  --gold-text: #7A5600;
+  --gold-tint: #FBEFD0;
+  --selected: #1A1D29;  --selected-ink: #F5F6FA;
+  --field-line: #8A91A6;
+  --field-off: #C9CDD8;
+  --shade: rgba(26, 29, 41, .5);
+  --type-normal-tint: color-mix(in srgb, var(--type-normal) 24%, #FFFFFF);
+  --type-fire-tint: color-mix(in srgb, var(--type-fire) 24%, #FFFFFF);
+  --type-water-tint: color-mix(in srgb, var(--type-water) 24%, #FFFFFF);
+  --type-grass-tint: color-mix(in srgb, var(--type-grass) 24%, #FFFFFF);
+  --type-electric-tint: color-mix(in srgb, var(--type-electric) 24%, #FFFFFF);
+  --type-ice-tint: color-mix(in srgb, var(--type-ice) 24%, #FFFFFF);
+  --type-fighting-tint: color-mix(in srgb, var(--type-fighting) 24%, #FFFFFF);
+  --type-poison-tint: color-mix(in srgb, var(--type-poison) 24%, #FFFFFF);
+  --type-ground-tint: color-mix(in srgb, var(--type-ground) 24%, #FFFFFF);
+  --type-flying-tint: color-mix(in srgb, var(--type-flying) 24%, #FFFFFF);
+  --type-psychic-tint: color-mix(in srgb, var(--type-psychic) 24%, #FFFFFF);
+  --type-bug-tint: color-mix(in srgb, var(--type-bug) 24%, #FFFFFF);
+  --type-rock-tint: color-mix(in srgb, var(--type-rock) 24%, #FFFFFF);
+  --type-ghost-tint: color-mix(in srgb, var(--type-ghost) 24%, #FFFFFF);
+  --type-dragon-tint: color-mix(in srgb, var(--type-dragon) 24%, #FFFFFF);
+  --type-dark-tint: color-mix(in srgb, var(--type-dark) 24%, #FFFFFF);
+  --type-steel-tint: color-mix(in srgb, var(--type-steel) 24%, #FFFFFF);
+  --type-fairy-tint: color-mix(in srgb, var(--type-fairy) 24%, #FFFFFF);
+  --look-green-tint: color-mix(in srgb, var(--look-green) 26%, #FFFFFF);
+  --look-red-tint: color-mix(in srgb, var(--look-red) 26%, #FFFFFF);
+  --look-blue-tint: color-mix(in srgb, var(--look-blue) 26%, #FFFFFF);
+  --look-sky-tint: color-mix(in srgb, var(--look-sky) 26%, #FFFFFF);
+  --look-sand-tint: color-mix(in srgb, var(--look-sand) 26%, #FFFFFF);
+  --look-leaf-tint: color-mix(in srgb, var(--look-leaf) 26%, #FFFFFF);
+  --look-purple-tint: color-mix(in srgb, var(--look-purple) 26%, #FFFFFF);
+  --look-gray-tint: color-mix(in srgb, var(--look-gray) 26%, #FFFFFF);
 }

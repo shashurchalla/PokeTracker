@@ -1,0 +1,9 @@
+.picker { display: grid; gap: 14px; }
+.picker-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.picker-color { position: relative; }
+.picker-color input, .picker-import input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picker-color span { display: grid; place-items: center; height: 76px; border-radius: var(--r-card); background: var(--color); color: var(--ink); }
+.picker-color input:checked + span { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--selected); }
+.picker-color input:focus-visible + span, .picker-import input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 7px; }
+.picker-import { position: relative; }
+.picker-import span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border: 2px dashed var(--outline); border-radius: var(--r-card); font-weight: 500; }

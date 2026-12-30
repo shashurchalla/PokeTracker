@@ -1,0 +1,24 @@
+.picture h2 { font-size: 19px; overflow-wrap: anywhere; }
+.picture-now { display: flex; align-items: center; gap: 16px; }
+.picture-now .muted { margin: 0; }
+.picture-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.picture-colors label { position: relative; }
+.picture-colors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.picture-colors span { display: grid; place-items: center; height: 46px; border: 2px solid var(--outline); border-radius: 14px; }
+.picture-colors input:checked + span, .picture-own-on span { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--gold); }
+.picture-colors input:focus-visible + span { outline: 3px solid var(--selected); outline-offset: 7px; }
+.picture-browse { display: grid; gap: 14px; align-content: start; }
+.picture-groups, .picture-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.picture-groups button { display: grid; width: 100%; min-height: 58px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--panel); color: inherit; text-align: left; cursor: pointer; }
+.picture-groups strong { font-weight: 600; }
+.picture-groups span { color: var(--text-muted); font-size: 14px; }
+.picture-head { display: flex; align-items: center; gap: 14px; }
+.picture-grid button { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 112px; padding: 8px 4px; border: 0; border-radius: var(--r-card); background: var(--panel); color: inherit; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+.picture-grid button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--selected); }
+@media (min-width: 900px) {
+  .picture { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .picture-preview { position: sticky; top: 24px; }
+  .picture-now { flex-direction: column; text-align: center; }
+  .picture-colors { grid-template-columns: repeat(4, 1fr); }
+  .picture-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}

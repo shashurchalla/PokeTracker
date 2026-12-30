@@ -1,0 +1,21 @@
+.gyms { display: grid; gap: 16px; max-width: 1000px; }
+.gym-next-top { display: flex; align-items: center; gap: 16px; }
+.gym-next-top > div { flex: 1; min-width: 0; }
+.gym-next .art { width: 76px; height: 76px; }
+.gym-next h2 { font-size: 22px; overflow-wrap: anywhere; }
+.art[data-league] { --color: var(--league); }
+.gym-highest { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px !important; }
+.gym-highest > :last-child:not(:first-child) { flex: none; }
+.gym-over { color: var(--red-text); font-weight: 600; }
+.gym-cap { flex: none; display: grid; justify-items: end; color: var(--text-muted); font-size: 14px; line-height: 1.15; }
+.gym-cap strong { color: var(--text); font-size: 22px; font-weight: 600; }
+.gym-cap-next strong { color: var(--gold-text); font-size: 32px; }
+.gyms-head { display: flex; align-items: baseline; justify-content: space-between; }
+.gym-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gym-row { display: flex; align-items: center; gap: 14px; min-height: 84px; padding-right: 16px; border-radius: var(--r-card); background: var(--panel); }
+.gym-row > .art { align-self: stretch; width: 72px; }
+.gym-row-later .art { opacity: .65; }
+.gym-row-next { box-shadow: 0 0 0 3px var(--gold); }
+.gym-row-text { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 8px 0; overflow-wrap: anywhere; }
+.gym-row-text strong { font-size: 17px; font-weight: 600; }
+@media (min-width: 900px) { .gym-list { grid-template-columns: 1fr 1fr; gap: 16px; } .gym-next .button-row { max-width: 420px; } }

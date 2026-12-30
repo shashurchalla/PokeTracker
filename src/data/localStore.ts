@@ -1,5 +1,8 @@
 // Saves everything on this device with IndexedDB. Nothing else in the app touches browser storage.
+import { checkBackup } from './backup';
+import type { Backup } from './backup';
 import { newId } from './ids';
+import { PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, StoreError } from './records';
 import type {
   Attempt,
@@ -9,6 +12,7 @@ import type {
   Death,
   Encounter,
   Position,
+  Preferences,
   Profile,
   Run,
   RunMember,
@@ -18,8 +22,13 @@ import type {
 import type { Store } from './store';
 
 const DB_NAME = 'poketracker';
-const DB_VERSION = 1;
-const PLAYER_ID = '00000000-0000-4000-8000-000000000001';
+const DB_VERSION = 2;
+
+interface SavedThumbnail {
+  id: string;
+  type: string;
+  data: ArrayBuffer;
+}
 
 interface Tables {
   profiles: Profile;
@@ -32,6 +41,8 @@ interface Tables {
   deaths: Death;
   badges: Badge;
   positions: Position;
+  thumbnails: SavedThumbnail;
+  preferences: Preferences & { id: 'device' };
 }
 type TableName = keyof Tables;
 
@@ -46,6 +57,8 @@ const KEYS: Record<TableName, { key: string | string[]; index?: string }> = {
   deaths: { key: 'id', index: 'attempt_id' },
   badges: { key: ['attempt_id', 'user_id', 'gym_id'], index: 'attempt_id' },
   positions: { key: ['attempt_id', 'user_id'], index: 'attempt_id' },
+  thumbnails: { key: 'id' },
+  preferences: { key: 'id' },
 };
 const ALL_TABLES = Object.keys(KEYS) as TableName[];
 const ATTEMPT_TABLES = ['encounters', 'deaths', 'badges', 'positions'] as const;
@@ -59,20 +72,14 @@ function openDatabase(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      for (const name of ALL_TABLES) {
+      // Only adds what's missing, so everything saved by an older version stays.
+      const isNew = !db.objectStoreNames.contains('profiles');
+      for (const name of ALL_TABLES.filter((n) => !db.objectStoreNames.contains(n))) {
         const table = db.createObjectStore(name, { keyPath: KEYS[name].key });
         const index = KEYS[name].index;
         if (index) table.createIndex(index, index);
       }
-      const profile: Profile = {
-        id: PLAYER_ID,
-        username: 'player',
-        display_name: 'Player',
-        avatar: null,
-        avatar_color: '#FFC94A',
-        created_at: now(),
-      };
-      request.transaction!.objectStore('profiles').add(profile);
+      if (isNew) request.transaction!.objectStore('profiles').add(newProfile());
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -125,6 +132,9 @@ class Transaction {
   }
   async delete(table: TableName, key: Key): Promise<void> {
     await wait(this.tx.objectStore(table).delete(key));
+  }
+  async clear(table: TableName): Promise<void> {
+    await wait(this.tx.objectStore(table).clear());
   }
   async deleteOf(table: TableName, parentId: string): Promise<void> {
     const rows = this.tx.objectStore(table);
@@ -268,12 +278,53 @@ async function checkLocationFree(t: Transaction, attemptId: string, locationId: 
 
 const byTime = (a: { created_at: Timestamp }, b: { created_at: Timestamp }) => a.created_at.localeCompare(b.created_at);
 
+function newProfile(): Profile {
+  return {
+    id: PLAYER_ID,
+    username: 'player',
+    display_name: 'Player',
+    avatar: null,
+    avatar_color: '#FFC94A',
+    created_at: now(),
+  };
+}
+
+/** Removes an imported picture once no run shows it. */
+async function dropThumbnail(t: Transaction, thumbnail: string): Promise<void> {
+  if (!thumbnail.startsWith('image:')) return;
+  if ((await t.all('runs')).some((run) => run.thumbnail === thumbnail)) return;
+  await t.delete('thumbnails', thumbnail);
+}
+
 function newAttempt(runId: string, number: number): Attempt {
   return { id: newId(), run_id: runId, number, started_at: now(), ended_at: null, end_note: null };
 }
 
 function newMember(runId: string): RunMember {
   return { run_id: runId, user_id: PLAYER_ID, sort_order: 0, joined_at: now() };
+}
+
+const BACKUP_TABLES = [
+  'profiles',
+  'custom_games',
+  'runs',
+  'run_members',
+  'run_rules',
+  'attempts',
+  'encounters',
+  'deaths',
+  'badges',
+  'positions',
+] as const;
+
+function toBase64(data: ArrayBuffer): string {
+  let text = '';
+  for (const byte of new Uint8Array(data)) text += String.fromCharCode(byte);
+  return btoa(text);
+}
+
+function fromBase64(text: string): ArrayBuffer {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
 }
 
 // ---------------------------------------------------------------- store
@@ -303,6 +354,20 @@ export function createLocalStore(): Store {
         await t.put('profiles', profile);
       }),
 
+    getPreferences: () =>
+      read(async (t) => {
+        const saved = await t.get('preferences', 'device');
+        return { theme: saved?.theme ?? 'dark', sort: saved?.sort ?? 'recent' };
+      }),
+
+    updatePreferences: (changes) =>
+      write(async (t) => {
+        if (changes.theme !== undefined && changes.theme !== 'dark' && changes.theme !== 'light') throw invalid('Pick dark or light.');
+        if (changes.sort !== undefined && !['recent', 'name', 'own'].includes(changes.sort)) throw invalid("That order isn't one of the choices.");
+        const saved = await t.get('preferences', 'device');
+        await t.put('preferences', { theme: 'dark', sort: 'recent', ...saved, ...changes, id: 'device' });
+      }),
+
     listRuns: () =>
       read(async (t) => {
         const runs = await t.all('runs');
@@ -319,7 +384,7 @@ export function createLocalStore(): Store {
               t.get('positions', [attempt.id, PLAYER_ID]),
               t.of('badges', attempt.id),
             ]);
-            return { run, member, attempt, position: position ?? null, badges: badges.length };
+            return { run, member, attempt, position: position ?? null, badges: badges.map((b) => b.gym_id) };
           }),
         );
       }),
@@ -376,6 +441,7 @@ export function createLocalStore(): Store {
     updateRun: (runId, changes) =>
       write(async (t) => {
         const run = await findRun(t, runId);
+        const before = run.thumbnail;
         if (changes.name !== undefined) run.name = cleanText(changes.name, LIMITS.runName, "The run's name");
         if (changes.thumbnail !== undefined) {
           run.thumbnail = matching(changes.thumbnail, PATTERNS.thumbnail, 'That thumbnail');
@@ -387,6 +453,7 @@ export function createLocalStore(): Store {
           run.finished_at = changes.finished_at;
         }
         await t.put('runs', run);
+        if (run.thumbnail !== before) await dropThumbnail(t, before);
       }),
 
     setSortOrder: (runId, sortOrder) =>
@@ -449,12 +516,13 @@ export function createLocalStore(): Store {
 
     leaveRun: (runId) =>
       write(async (t) => {
-        await findRun(t, runId);
+        const run = await findRun(t, runId);
         for (const attempt of await t.of('attempts', runId)) {
           for (const table of ATTEMPT_TABLES) await t.deleteOf(table, attempt.id);
         }
         for (const table of ['attempts', 'run_rules', 'run_members'] as const) await t.deleteOf(table, runId);
         await t.delete('runs', runId);
+        await dropThumbnail(t, run.thumbnail);
       }),
 
     setRule: (rule) =>
@@ -657,5 +725,44 @@ export function createLocalStore(): Store {
       }),
 
     deleteCustomGame: (gameId) => write((t) => t.delete('custom_games', gameId)),
+
+    saveThumbnail: async (picture) => {
+      if (!/^image\/(webp|jpeg|png)$/.test(picture.type)) throw invalid("That picture can't be used.");
+      if (picture.size > LIMITS.thumbnailBytes) throw invalid('That picture is too large.');
+      const data = await picture.arrayBuffer();
+      const id = `image:${PLAYER_ID}/${newId()}.webp`;
+      await write((t) => t.add('thumbnails', { id, type: picture.type, data }));
+      return id;
+    },
+
+    getThumbnail: (thumbnail) =>
+      read(async (t) => {
+        const saved = await t.get('thumbnails', thumbnail);
+        return saved ? new Blob([saved.data], { type: saved.type }) : null;
+      }),
+
+    createBackup: () =>
+      read(async (t) => {
+        const tables = await Promise.all(
+          BACKUP_TABLES.map(async (name) => [name, await t.all(name)] as const),
+        );
+        const thumbnails = (await t.all('thumbnails')).map(({ id, type, data }) => ({ id, type, data: toBase64(data) }));
+        return JSON.stringify({ app: 'poketracker', version: 1, saved_at: now(), ...Object.fromEntries(tables), thumbnails });
+      }),
+
+    restoreBackup: async (text) => {
+      const backup: Backup = checkBackup(text);
+      await write(async (t) => {
+        for (const name of [...BACKUP_TABLES, 'thumbnails'] as const) await t.clear(name);
+        for (const name of BACKUP_TABLES) for (const row of backup[name]) await t.add(name, row);
+        for (const { id, type, data } of backup.thumbnails) await t.add('thumbnails', { id, type, data: fromBase64(data) });
+      });
+    },
+
+    deleteEverything: () =>
+      write(async (t) => {
+        for (const name of ALL_TABLES) await t.clear(name);
+        await t.add('profiles', newProfile());
+      }),
   };
 }

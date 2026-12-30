@@ -10,6 +10,7 @@ import type {
   LivingState,
   PlayStyle,
   Position,
+  Preferences,
   Profile,
   Run,
   RunMember,
@@ -52,7 +53,8 @@ export interface RunSummary {
   attempt: Attempt;
   /** Null until the player has set a spot. */
   position: Position | null;
-  badges: number;
+  /** The ids of the gyms beaten in the open attempt. */
+  badges: string[];
 }
 
 export interface RunDetails {
@@ -76,6 +78,9 @@ export interface AttemptDetails {
 export interface Store {
   getProfile(): Promise<Profile>;
   updateProfile(changes: Partial<Pick<Profile, 'display_name' | 'avatar' | 'avatar_color'>>): Promise<void>;
+
+  getPreferences(): Promise<Preferences>;
+  updatePreferences(changes: Partial<Preferences>): Promise<void>;
 
   /** Newest first. */
   listRuns(): Promise<RunSummary[]>;
@@ -114,6 +119,16 @@ export interface Store {
   createCustomGame(name: string, data: CustomGameData): Promise<string>;
   updateCustomGame(gameId: string, changes: Partial<Pick<CustomGame, 'name' | 'data'>>): Promise<void>;
   deleteCustomGame(gameId: string): Promise<void>;
+
+  /** Returns the value to save as a run's `thumbnail`. Pictures no run uses are cleaned up. */
+  saveThumbnail(picture: Blob): Promise<string>;
+  getThumbnail(thumbnail: string): Promise<Blob | null>;
+
+  /** Everything saved, as the text of one file. */
+  createBackup(): Promise<string>;
+  /** Replaces everything saved. Refuses the whole file if anything in it is off. */
+  restoreBackup(text: string): Promise<void>;
+  deleteEverything(): Promise<void>;
 }
 
 export const store: Store = createLocalStore();

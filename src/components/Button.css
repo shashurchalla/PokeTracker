@@ -10,9 +10,14 @@
   color: var(--text);
   font-weight: 600;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
-.button-main { background: var(--red); }
+.button-main { background: var(--red); color: var(--on-red); }
+.button-danger { background: none; border-color: var(--red-text); color: var(--red-text); }
+.button-small { min-height: 44px; padding: 6px 18px; }
+.button-wide { width: 100%; }
 .button-outline { background: none; border-color: var(--outline); }
 .button-quiet { background: var(--raised); }
+.button-picked { background: var(--selected); color: var(--selected-ink); }
 .button:disabled { background: var(--panel); border-color: var(--line); color: var(--text-muted); cursor: not-allowed; }

@@ -10,5 +10,5 @@
   background: var(--raised);
   font-weight: 500;
 }
-.pill input:checked + span { background: var(--text); color: var(--ink); }
+.pill input:checked + span { background: var(--selected); color: var(--selected-ink); }
 .pill input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }

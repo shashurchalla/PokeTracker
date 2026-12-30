@@ -1,0 +1,42 @@
+.route { --gap: 10px; display: grid; gap: var(--gap); margin: 0; padding: 0 0 0 30px; list-style: none; }
+.route li { position: relative; min-width: 0; display: grid; }
+.stop-dot { position: absolute; z-index: 1; left: -32px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: var(--line); }
+.done .stop-dot { background: var(--red-line); }
+.stop-line { position: absolute; left: -24px; top: 50%; width: 4px; height: calc(100% + var(--gap)); background: var(--line); }
+.stop-line-done { background: var(--red-line); }
+.stop { display: flex; min-width: 0; min-height: 92px; padding: 0; border: 0; border-radius: var(--r-card); background: var(--tint); color: inherit; font-weight: 400; text-align: left; text-decoration: none; }
+button.stop, a.stop { cursor: pointer; }
+.stop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 10px 8px 10px 16px; overflow-wrap: anywhere; }
+.stop-place, .stop-info { color: var(--text-muted); font-size: 14px; }
+.stop-text strong { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.stop-lost { text-decoration: line-through; }
+.stop-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.stop-art { flex: none; display: grid; place-items: center; width: 92px; border-radius: var(--r-card); background: var(--color); color: var(--on-red); overflow: hidden; }
+.stop-art .art { width: 100%; height: 100%; border-radius: 0; }
+.stop-open .stop-art, .stop-gone .stop-art { color: var(--text-muted); }
+
+.stop-open .stop-art, .stop-gone .stop-art { background: var(--raised); }
+.stop-gym .stop-art { background: var(--outline); }
+.stop-beaten { background: var(--gold-tint); }
+.stop-beaten .stop-art { background: var(--gold-panel); }
+.stop-spot { box-shadow: 0 0 0 3px var(--gold); }
+.stop-picked { box-shadow: 0 0 0 3px var(--selected); }
+.stop-you { position: absolute; top: -17px; left: 12px; padding: 1px 14px; border: 3px solid var(--bg); border-radius: var(--r-pill); background: var(--gold); color: var(--ink); font-size: 14px; font-weight: 600; pointer-events: none; }
+
+.picked-name { font-size: 32px !important; overflow-wrap: anywhere; }
+.picked-status { margin: 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); color: var(--text-soft); }
+
+@media (min-width: 900px) {
+  .route { --gap: 38px; --across: 28px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap) var(--across); max-width: 1100px; padding: 8px 24px; }
+  .route li { grid-row: var(--row); grid-column: var(--column); }
+  .stop-dot { display: none; }
+  .stop { flex-direction: column-reverse; justify-content: flex-end; min-height: 208px; }
+  .stop-art { width: 100%; height: 104px; }
+  .stop-text { flex: 1; justify-content: flex-start; padding: 14px; }
+  .stop-line { top: 52px; left: 100%; width: calc(var(--across) - 8px); height: 6px; margin-left: 4px; }
+  .stop-line-left { left: auto; right: 100%; margin: 0 4px 0 0; }
+  .stop-line-turn { width: 20px; height: calc(100% + var(--gap) + 6px); border: 6px solid var(--line); background: none; }
+  .stop-line-turn.stop-line-right { border-left: 0; border-radius: 0 18px 18px 0; }
+  .stop-line-turn.stop-line-left { border-right: 0; border-radius: 18px 0 0 18px; }
+  .stop-line-turn.stop-line-done { border-color: var(--red-line); }
+}

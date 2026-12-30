@@ -1,0 +1,9 @@
+.switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; cursor: pointer; }
+.switch-text { min-width: 0; display: grid; font-weight: 500; overflow-wrap: anywhere; }
+.switch-text small { color: var(--text-soft); font-weight: 400; font-size: 14px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch-track { flex: none; position: relative; width: 52px; height: 30px; border-radius: 15px; background: var(--outline); }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--field); transition: transform 120ms; }
+.switch input:checked + .switch-track { background: var(--red); }
+.switch input:checked + .switch-track::after { transform: translateX(22px); }
+.switch input:focus-visible + .switch-track { outline: 3px solid var(--gold); outline-offset: 2px; }

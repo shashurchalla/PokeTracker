@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StoreError } from './store';
+import { messageOf } from './useAction';
 
-export type Loaded<T> =
-  | { status: 'waiting' }
-  | { status: 'failed'; message: string }
+type State<T> =
+  | { status: 'waiting'; data: T | null }
+  | { status: 'failed'; message: string; data: T | null }
   | { status: 'ready'; data: T };
 
 /** Loads something from the store. `load` must stay the same function between renders. */
-export function useLoad<T>(load: () => Promise<T>): Loaded<T> & { retry: () => void } {
-  const [result, setResult] = useState<Loaded<T>>({ status: 'waiting' });
+export function useLoad<T>(load: () => Promise<T>) {
+  const [state, setState] = useState<State<T>>({ status: 'waiting', data: null });
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let current = true;
     load().then(
       (data) => {
-        if (current) setResult({ status: 'ready', data });
+        if (current) setState({ status: 'ready', data });
       },
       (error: unknown) => {
-        const message = error instanceof StoreError ? error.message : 'Something went wrong. Try again.';
-        if (current) setResult({ status: 'failed', message });
+        const message = messageOf(error).replace(' Nothing was saved.', ' Try again.');
+        if (current) setState((s) => ({ status: 'failed', message, data: s.data }));
       },
     );
     return () => {
@@ -27,9 +27,11 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> & { retry: () => v
     };
   }, [load, tries]);
 
+  /** Loads again and keeps showing what's there until it's done. */
+  const reload = useCallback(() => setTries((n) => n + 1), []);
   const retry = useCallback(() => {
-    setResult({ status: 'waiting' });
+    setState({ status: 'waiting', data: null });
     setTries((n) => n + 1);
   }, []);
-  return { ...result, retry };
+  return { ...state, message: state.status === 'failed' ? state.message : '', reload, retry };
 }

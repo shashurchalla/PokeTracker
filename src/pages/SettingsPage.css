@@ -1,0 +1,15 @@
+.settings-me { display: flex; align-items: center; gap: 16px; }
+.settings-me h2 { min-width: 0; overflow-wrap: anywhere; }
+.settings-name { display: flex; align-items: flex-end; gap: 10px; }
+.settings-name .field { flex: 1; }
+.settings-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.settings-theme, .settings-file { position: relative; display: grid; }
+.settings-theme input, .settings-file input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.settings-theme span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border: 2px solid var(--outline); border-radius: var(--r-card); font-weight: 500; }
+.settings-dark span { background: var(--night); color: var(--on-red); }
+.settings-light span { background: var(--field); color: var(--ink); }
+.settings-theme input:checked + span { border-color: transparent; box-shadow: 0 0 0 3px var(--gold); }
+.settings-theme input:focus-visible + span, .settings-file input:focus-visible + span { outline: 3px solid var(--selected); outline-offset: 5px; }
+.settings-link { flex-direction: row; align-items: center; justify-content: space-between; text-decoration: none; }
+.settings-foot { text-align: center; }
+.settings-foot a { display: inline-block; padding: 12px; }

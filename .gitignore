@@ -12,5 +12,10 @@
 !/design/
 /design/*
 !/design/tokens.css
+!/data/
+/data/*
+!/data/games/
+/data/games/*
+!/data/games/*.json
 .env
 .env.*

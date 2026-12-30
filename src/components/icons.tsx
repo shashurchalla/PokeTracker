@@ -15,6 +15,30 @@ const LINES = {
   levelCap: 'M12 20V9M7 14l5-5 5 5M5 4h14',
   noItems: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0M3 4l18 17',
   swap: 'M4 9h15l-4-4M20 15H5l4 4',
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  pencil: 'M4 20h4L19 9l-4-4L4 16z',
+  history: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2',
+  gym: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z',
+  trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
+  check: 'M5 12.5l4.5 4.500L19 7.5',
+  done: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 12l2.2 2.2L15.5 10',
+  heart: 'M12 20C5 15 4 11 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 2-1 6-8 11z',
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  map: 'M5 19h11a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h11',
+  team: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  stats: 'M6 20v-7M12 20V4M18 20V9',
+  rules: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  box: 'M4 8h16v12H4zM4 8l2-4h12l2 4M12 11v5M9.5 14l2.5 2.5 2.5-2.5',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.500M17.5 17.5L19 19M5 19l1.5-1.500M17.5 6.5L19 5',
+  moon: 'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',
+  drag: 'M5 9h14M5 15h14',
+  flag: 'M6 21V4h12l-3 4 3 4H6',
+  here: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  picture: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
 } as const;
 
 /** Pokémon types, drawn filled. */
@@ -39,6 +63,15 @@ const TYPES = {
   dark: 'M14 3a9 9 0 1 0 7 14A8 8 0 0 1 14 3z',
 } as const;
 
+/** Other filled shapes. */
+const SHAPES = {
+  trophy: 'M7 3h10v2h4v3a5 5 0 0 1-5 5 5 5 0 0 1-3 2.5V18h4v3H7v-3h4v-2.5A5 5 0 0 1 8 13a5 5 0 0 1-5-5V5h4z',
+  nut: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  star: 'M12 3l2.7 5.8 6.3.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z',
+} as const;
+
+export type ShapeName = keyof typeof SHAPES;
+
 export type IconName = keyof typeof LINES;
 export type PokemonType = keyof typeof TYPES;
 export const ICON_NAMES = Object.keys(LINES) as IconName[];
@@ -62,6 +95,17 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     </svg>
   );
 }
+
+export function ShapeIcon({ name, size = 22 }: { name: ShapeName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      <path d={SHAPES[name]} />
+    </svg>
+  );
+}
+
+export const isPokemonType = (type: string | undefined): type is PokemonType =>
+  type !== undefined && Object.hasOwn(TYPES, type);
 
 export function TypeIcon({ type, size = 22 }: { type: PokemonType; size?: number }) {
   return (

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PokéTracker game",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "stops"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,60}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "region": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "stops": {
+      "type": "array",
+      "maxItems": 600,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "kind": {
+            "enum": [
+              "location",
+              "gym"
+            ]
+          },
+          "cap": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "leader": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "town": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "badge": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "gym"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "cap"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}

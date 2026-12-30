@@ -110,6 +110,15 @@ export interface Position {
   location_id: string;
 }
 
+export type Theme = 'dark' | 'light';
+export type SortBy = 'recent' | 'name' | 'own';
+
+/** How this device shows the app. */
+export interface Preferences {
+  theme: Theme;
+  sort: SortBy;
+}
+
 export const LIMITS = {
   runName: 40,
   gameName: 60,
@@ -123,6 +132,7 @@ export const LIMITS = {
   minLevel: 1,
   maxLevel: 100,
   teamSize: 6,
+  thumbnailBytes: 1_000_000,
 } as const;
 
 export const PATTERNS = {

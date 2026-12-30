@@ -1,0 +1,20 @@
+.run-card { position: relative; display: flex; min-height: 124px; border-radius: var(--r-card); background: var(--tint); overflow: hidden; }
+.run-card-finished { outline: 3px solid var(--gold); }
+.run-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 10px 12px 16px; overflow-wrap: anywhere; }
+.run-card-small { color: var(--text-muted); font-size: 14px; }
+.run-card h2 { font-size: 19px; line-height: 1.25; }
+.run-card h2 a { text-decoration: none; }
+/* The whole card opens the run. */
+.run-card h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-card); }
+.run-card h2 a:focus-visible { outline: none; }
+.run-card h2 a:focus-visible::after { outline: 3px solid var(--gold); outline-offset: -4px; }
+.run-card .thumbnail { flex: none; width: 104px; border-radius: var(--r-card); }
+.run-card-button { position: absolute; z-index: 1; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.run-card-button span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--night); color: var(--on-red); }
+.run-card-handle { top: auto; bottom: 6px; touch-action: none; cursor: grab; }
+@media (min-width: 900px) {
+  .run-card { min-height: 176px; }
+  .run-card-text { padding: 16px 12px 16px 22px; }
+  .run-card h2 { font-size: 22px; }
+  .run-card .thumbnail { width: 34%; }
+}
