@@ -46,7 +46,7 @@
   .entry-step:hover:not(:disabled), .entry-evolve:hover { filter: brightness(1.2); }
   .entry-step:hover:not(:disabled) { scale: 1.06; }
 
-  html:not(.carrying) article.cartridge:hover { translate: 0 -6px; filter: brightness(1.06); }
+  html:not(.carrying) li:not(.out) > article.cartridge:hover { filter: brightness(1.06); }
   html:not(.carrying) article.cartridge:hover .thumbnail img { scale: 1.07; }
   .home-empty:hover { filter: brightness(1.04); }
   .handheld-select:hover:enabled { filter: brightness(1.06); }

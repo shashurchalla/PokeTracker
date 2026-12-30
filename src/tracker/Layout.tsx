@@ -41,7 +41,7 @@ interface LayoutProps {
 }
 
 export function Layout({ title, sub, section, back, pill, action, menu, aside, bar, gray, children }: LayoutProps) {
-  const { run, act, base, home, me, viewing, players, together, trackerOf, canEdit, isCreator } = useRun();
+  const { run, act, base, home, me, viewing, players, together, trackerOf, canEdit, isCreator, color } = useRun();
   const [menuOpen, setMenuOpen] = useState(false);
   const isViewer = me === null;
   const signedIn = isViewer && account.isLoggedIn();
@@ -128,6 +128,7 @@ export function Layout({ title, sub, section, back, pill, action, menu, aside, b
           run={run}
           isCreator={isCreator}
           players={players.length}
+          color={color}
           onClose={() => setMenuOpen(false)}
           onChanged={() => void act(async () => {})}
           onDeleted={() => navigate('/', { replace: true })}

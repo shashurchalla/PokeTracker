@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { hasServer, LIMITS, store } from '../data/store';
-import type { Run } from '../data/store';
+import type { CartridgeColor, Run } from '../data/store';
 import { useAction } from '../data/useAction';
 import { regionOfRun } from '../game/games';
 import { Link } from '../router';
 import { Button } from './Button';
+import { CartridgeColors } from './CartridgeColors';
 import { Field } from './Field';
 import { Icon } from './icons';
 import type { IconName } from './icons';
@@ -14,13 +15,15 @@ import { saveThumbnail, ThumbnailPicker } from './ThumbnailPicker';
 import type { PickedThumbnail } from './ThumbnailPicker';
 import './RunMenu.css';
 
-type Page = 'menu' | 'invite' | 'viewers' | 'report' | 'rename' | 'thumbnail' | 'duplicate' | 'delete';
+type Page = 'menu' | 'invite' | 'viewers' | 'report' | 'rename' | 'thumbnail' | 'color' | 'duplicate' | 'delete';
 
 interface RunMenuProps {
   run: Run;
   /** The server decides. This only hides what would be refused. */
   isCreator: boolean;
   players: number;
+  /** The color this player picked for its cartridge. Everyone has their own. */
+  color: CartridgeColor | null;
   onClose: () => void;
   onChanged: () => void;
   onDeleted: () => void;
@@ -28,10 +31,11 @@ interface RunMenuProps {
   onMove?: (by: -1 | 1) => void;
 }
 
-export function RunMenu({ run, isCreator, players, onClose, onChanged, onDeleted, onMove }: RunMenuProps) {
+export function RunMenu({ run, isCreator, players, color, onClose, onChanged, onDeleted, onMove }: RunMenuProps) {
   const [page, setPage] = useState<Page>('menu');
   const [name, setName] = useState(run.name);
   const [picked, setPicked] = useState<PickedThumbnail>(run.thumbnail);
+  const [shell, setShell] = useState(color);
   const [withProgress, setWithProgress] = useState(false);
   const { busy, error, act } = useAction();
   const together = players > 1;
@@ -110,6 +114,27 @@ export function RunMenu({ run, isCreator, players, onClose, onChanged, onDeleted
       </Sheet>
     );
   }
+  if (page === 'color') {
+    return (
+      <Sheet
+        key={page}
+        title="Cartridge color"
+        onClose={onClose}
+        actions={
+          <>
+            {cancel}
+            <Button disabled={busy} onClick={() => void save(() => store.setCartridge(run.id, shell))}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <CartridgeColors value={shell} onValue={setShell} style={run.play_style} />
+        {together && <p className="muted">This only changes your own shelf. The other players pick their own.</p>}
+        {problem}
+      </Sheet>
+    );
+  }
   if (page === 'duplicate') {
     const choice = (value: boolean, label: string, text: string) => (
       <label className="menu-choice">
@@ -180,6 +205,7 @@ export function RunMenu({ run, isCreator, players, onClose, onChanged, onDeleted
         {onMove && row('down', 'Move down', () => onMove(1))}
         {isCreator && row('pencil', 'Rename', () => setPage('rename'))}
         {isCreator && row('picture', 'Change thumbnail', () => setPage('thumbnail'))}
+        {row('swatch', 'Cartridge color', () => setPage('color'))}
         {isCreator && hasServer && row('invite', 'Invite a player', () => setPage('invite'))}
         {hasServer && row('link', 'Who can view', () => setPage('viewers'))}
         {link('history', 'Attempts', `/run/${run.id}/attempts`)}

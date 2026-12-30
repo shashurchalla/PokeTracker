@@ -3,7 +3,7 @@ import { checkGame } from '../game/checkGame';
 import { wholePicture } from './pictureInfo';
 import { isPlainText } from './plainText';
 import { PLAYER_ID } from './player';
-import { LIMITS, PATTERNS, StoreError } from './records';
+import { CARTRIDGE_COLORS, LIMITS, PATTERNS, StoreError } from './records';
 import type { Attempt, Badge, CustomGame, Death, Encounter, Position, Profile, Run, RunMember, RunRule } from './records';
 
 export interface Backup {
@@ -64,7 +64,7 @@ const SHAPES: Record<keyof Backup, Record<string, Check>> = {
     created_at: time,
     finished_at: maybe(time),
   },
-  run_members: { run_id: uuid, user_id: me, sort_order: (v) => typeof v === 'number' && Number.isFinite(v), joined_at: time },
+  run_members: { run_id: uuid, user_id: me, sort_order: (v) => typeof v === 'number' && Number.isFinite(v), cartridge: maybe(oneOf(...CARTRIDGE_COLORS)), joined_at: time },
   run_rules: { run_id: uuid, rule_key: like(PATTERNS.ruleKey), label: maybe(text(1, LIMITS.ruleLabel)), enabled: bool },
   attempts: {
     id: uuid,
@@ -134,7 +134,9 @@ export function checkBackup(file: string): Backup {
     const shape = SHAPES[name];
     const columns = Object.keys(shape);
     need(Array.isArray(rows));
-    for (const row of rows as unknown[]) {
+    // Backups made before cartridges had colors.
+    if (name === 'run_members') value[name] = (rows as unknown[]).map((row) => (typeof row === 'object' && row !== null && !Array.isArray(row) ? { cartridge: null, ...row } : row));
+    for (const row of value[name] as unknown[]) {
       need(typeof row === 'object' && row !== null && Object.keys(row).length === columns.length);
       need(columns.every((c) => Object.hasOwn(row, c) && shape[c]!((row as Record<string, unknown>)[c])));
     }

@@ -27,7 +27,7 @@ h1:focus { outline: none; }
 a { color: inherit; }
 /* Corners are squarer than a circle where the browser can, and plainly round where it can't. */
 @supports (corner-shape: squircle) {
-  .card, .sheet, .button, .cartridge, .tube, .field-box > *, .switch-track, .pills, .bottom-bar, .home-rack, .handheld-body, .handheld-bezel { corner-shape: squircle; }
+  .card, .sheet, .button, .cartridge, .home-pointer, .home-runs .out, .tube, .field-box > *, .switch-track, .pills, .bottom-bar, .home-rack, .handheld-body, .handheld-bezel { corner-shape: squircle; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

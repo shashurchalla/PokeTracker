@@ -1,7 +1,7 @@
 .handheld { --cart: 206px; --pad: 150px; --select: 128px; --glass: 298px; --stands: 74px; position: relative; padding-top: var(--stands); }
 /* Only what stands out of the slot shows. The rest is inside. */
 .handheld-slot { position: absolute; top: 0; left: 50%; width: var(--cart); height: var(--stands); margin-left: calc(var(--cart) / -2); clip-path: inset(-400px -20px 0); }
-.handheld-slot .cartridge { height: auto; }
+.handheld-slot .cartridge { width: var(--bay, 100%); height: auto; transform: scale(var(--fit, 1)); transform-origin: 0 0; transition: none; }
 .handheld-body {
   position: relative;
   display: flex;
@@ -14,15 +14,18 @@
 }
 .handheld-lip { position: absolute; top: 0; left: 50%; width: calc(var(--cart) + 26px); height: 13px; margin-left: calc((var(--cart) + 26px) / -2); border-radius: 0 0 12px 12px; background: var(--ink); }
 .handheld-bezel { padding: 15px 15px 20px; border-radius: 50px; background: var(--cream); box-shadow: inset 0 6px 0 var(--cream-lit), inset 0 -8px 0 var(--cream-shade), 0 7px 0 var(--red-shade); }
-.handheld-screen { display: flex; flex-direction: column; height: var(--glass); border-radius: 38px; color: var(--tube-text); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+/* An old tube: bulging glass, dark corners, lines across it, and a shine at the top. */
+.handheld-screen { display: flex; flex-direction: column; height: var(--glass); border-radius: 46px / 40px; color: var(--tube-text); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.handheld-screen::before { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; background: radial-gradient(ellipse 60% 26% at 30% 3%, var(--tube-shine), transparent), radial-gradient(ellipse 74% 76%, transparent 62%, var(--glass-edge)), linear-gradient(90deg, var(--grille-red) 0 1px, var(--grille-green) 1px 2px, var(--grille-blue) 2px 3px) 0 0 / 3px 3px; }
+.handheld-screen::after { z-index: 2; background: linear-gradient(transparent 0 2px, var(--scan-deep) 2px 4px) 0 0 / 4px 4px; }
 .handheld-picture { flex: 1; min-height: 0; }
-.handheld-read { flex: none; display: flex; flex-direction: column; gap: 3px; min-height: 37%; padding: 9px 22px 16px; border-top: 3px solid var(--glow); background: var(--tube); animation: read 480ms steps(16); }
+.handheld-read { flex: none; display: flex; flex-direction: column; gap: 3px; min-height: 37%; padding: 9px 22px 16px; border-top: 3px solid var(--glow); background: var(--tube); text-shadow: -1.1px 0 var(--fringe-red), 1.1px 0 var(--fringe-blue), var(--halo); filter: blur(.3px); animation: read 480ms steps(16); }
 @keyframes read { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.handheld-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 400 17px/1.25 var(--display); overflow-wrap: anywhere; text-shadow: var(--halo); }
+.handheld-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 400 17px/1.25 var(--display); overflow-wrap: anywhere; }
 .handheld-where { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-weight: 600; line-height: 1.3; }
 .handheld-blocks { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
 .handheld-blocks i { height: 12px; border: 2px solid var(--glow); border-radius: 3px; }
-.handheld-blocks .on { border-color: var(--line-amber); background: var(--line-amber); animation: block 160ms backwards; }
+.handheld-blocks .on { border-color: var(--line-amber); background: var(--line-amber); box-shadow: -1.5px 0 var(--fringe-red), 1.5px 0 var(--fringe-blue); animation: block 160ms backwards; }
 @keyframes block { from { background: transparent; border-color: var(--glow); } }
 /* The tube warming up: a line, then the picture. */
 .handheld-cold > * { animation: tube-on 900ms var(--ease) backwards; }
@@ -50,10 +53,6 @@
 .handheld-select:focus-visible { outline-color: var(--cream-lit); }
 .handheld-select:disabled { background: var(--off); box-shadow: inset 0 -9px 0 var(--off-shade), 0 9px 0 var(--red-shade); color: var(--ink-muted); cursor: default; }
 .handheld-holes { width: 220px; max-width: 80%; height: 8px; margin: -4px 0 0 14px; background: repeating-linear-gradient(90deg, var(--red-shade) 0 30px, transparent 30px 38px); }
-
-/* A copy of a cartridge on its way to the slot. */
-.flying { position: fixed; z-index: 5; transform-origin: 0 0; pointer-events: none; will-change: transform; }
-.flying .cartridge { height: auto; }
 
 @media (max-width: 899px) {
   .handheld { --pad: 144px; --select: 122px; --glass: 280px; width: min(100%, 420px); margin: 0 auto; }

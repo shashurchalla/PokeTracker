@@ -1,6 +1,6 @@
-/* A run is a cartridge. Its color is the play style, and the words on it say the same. */
+/* A run is a cartridge. Its color is the play style's or one the player picked, and the words on it always say the style. */
 .cartridge {
-  --shell: var(--normal);  --shell-shade: var(--normal-shade);
+  --shell: var(--normal);  --shell-shade: var(--normal-shade);  --lettering: var(--on-action);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -12,12 +12,24 @@
   border-radius: 26px 26px 14px 14px;
   background-color: var(--shell);
   box-shadow: inset 0 5px 0 var(--glass-shine), inset 0 -7px 0 var(--shell-shade);
-  color: var(--on-action);
+  color: var(--lettering);
   text-align: left;
 }
 .cartridge-nuzlocke { --shell: var(--nuzlocke); --shell-shade: var(--nuzlocke-shade); }
 .cartridge-linklock { --shell: var(--linklock); --shell-shade: var(--linklock-shade); }
 .cartridge-custom { --shell: var(--custom); --shell-shade: var(--custom-shade); }
+.cartridge-red { --shell: var(--shell-red); --shell-shade: var(--shell-red-shade); }
+.cartridge-orange { --shell: var(--shell-orange); --shell-shade: var(--shell-orange-shade); }
+.cartridge-yellow { --shell: var(--shell-yellow); --shell-shade: var(--shell-yellow-shade); --lettering: var(--ink); }
+.cartridge-green { --shell: var(--shell-green); --shell-shade: var(--shell-green-shade); }
+.cartridge-teal { --shell: var(--shell-teal); --shell-shade: var(--shell-teal-shade); }
+.cartridge-blue { --shell: var(--shell-blue); --shell-shade: var(--shell-blue-shade); }
+.cartridge-purple { --shell: var(--shell-purple); --shell-shade: var(--shell-purple-shade); }
+.cartridge-pink { --shell: var(--shell-pink); --shell-shade: var(--shell-pink-shade); }
+.cartridge-brown { --shell: var(--shell-brown); --shell-shade: var(--shell-brown-shade); }
+.cartridge-gray { --shell: var(--shell-gray); --shell-shade: var(--shell-gray-shade); }
+.cartridge-white { --shell: var(--shell-white); --shell-shade: var(--shell-white-shade); --lettering: var(--ink); }
+.cartridge-black { --shell: var(--shell-black); --shell-shade: var(--shell-black-shade); }
 .cartridge-finished { border-color: var(--amber); outline: 3px solid var(--ink); }
 .cartridge-grip { flex: none; height: 9px; margin: 0 22%; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--shell-shade) 0 5px, transparent 5px 10px); }
 .cartridge-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; min-height: 2.6em; align-content: center; overflow: hidden; font: 400 13px/1.28 var(--display); -webkit-text-stroke: .3px currentColor; overflow-wrap: anywhere; }
@@ -25,7 +37,7 @@
 .cartridge .tube { border-width: 3px; border-radius: 15px; }
 .cartridge .thumbnail { aspect-ratio: 5 / 3; }
 .cartridge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 6px; font-weight: 600; font-size: 14px; line-height: 1.2; }
-.cartridge-label { padding: 1px 6px 2px; border-radius: 6px; background: var(--on-action); color: var(--ink); font-weight: 700; }
+.cartridge-label { padding: 1px 6px 2px; border-radius: 6px; background: var(--cream-lit); color: var(--ink); font-weight: 700; }
 .cartridge-done { background: var(--amber); }
 .cartridge-fact { overflow: hidden; font-weight: 600; font-size: 14px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 /* The whole cartridge is the link, so this lies over everything but the buttons. */

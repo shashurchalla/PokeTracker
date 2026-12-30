@@ -1,4 +1,4 @@
-.home { gap: 26px; overflow-x: clip; }
+.home { position: relative; gap: 26px; overflow-x: clip; }
 .home-top { display: flex; align-items: center; gap: 10px; }
 .home > .home-top { padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
 .home > .home-top + .handheld { margin-top: -10px; }
@@ -10,6 +10,8 @@
 /* The rack the cartridges stand in */
 .home-rack {
   --drop: var(--cream-shade);
+  position: relative;
+  isolation: isolate; /* so nothing on it shows through a cartridge flying over */
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -25,12 +27,22 @@
 .home-select .field-select::after { top: 14px; border-color: var(--ink); }
 .home-runs { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin: 0; padding: 0; list-style: none; }
 .home-runs > li { min-width: 0; border-radius: 26px 26px 14px 14px; }
-.picked-run .cartridge { outline: 6px solid var(--amber); }
-.picked-run .cartridge-finished { outline-offset: 3px; box-shadow: inset 0 5px 0 var(--glass-shine), inset 0 -7px 0 var(--shell-shade), 0 0 0 3px var(--ink); }
+/* A bay whose cartridge is in the handheld or in the air. Its name stays, and it can still be pressed. */
+.home-shelf { position: relative; }
+.home-runs .cartridge { transition: filter var(--quick) var(--ease), scale var(--quick) var(--ease); }
+.home-runs .out { background: var(--well); box-shadow: inset 0 9px 0 var(--well-shade); }
+.out .cartridge { border-color: transparent; outline: none; background: none; box-shadow: none; color: var(--ink); }
+.out .cartridge > *, .out .cartridge .tube { opacity: 0; }
+.out .cartridge > .cartridge-name, .out .cartridge > .cartridge-glass, .out .cartridge > .cartridge-button, .out .cartridge > .bay-note { opacity: 1; }
+.bay-note { position: absolute; inset: 40% 12px auto; font-weight: 600; font-size: 15px; line-height: 1.3; text-align: center; color: var(--ink-muted); }
+/* The selector, round one bay at a time. It glides to the next. */
+.home-pointer { position: absolute; z-index: 1; top: 0; left: 0; border-radius: 26px 26px 14px 14px; box-shadow: 0 0 0 7px var(--amber), 0 0 0 10px var(--ink); pointer-events: none; transition: translate 260ms cubic-bezier(.3, 1.25, .5, 1), width 260ms var(--ease), height 260ms var(--ease); }
+.home-pointer[hidden], .carrying .home-pointer { visibility: hidden; transition: none; }
+/* What the cartridges fly in, over the rack and behind the handheld. */
+.home-air { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.flying { position: absolute; top: 0; left: 0; transform-origin: 50% 0; will-change: transform; }
+.home > .handheld { z-index: 2; }
 .home-empty { display: grid; place-content: center; justify-items: center; gap: 6px; height: 100%; min-height: 200px; border-radius: 26px 26px 14px 14px; background: var(--well); box-shadow: inset 0 9px 0 var(--well-shade); color: var(--ink); font-weight: 600; text-decoration: none; }
-/* Its cartridge is in the air, so all that's left is the bay. It can still be pressed. */
-.away { background: var(--well); box-shadow: inset 0 9px 0 var(--well-shade); }
-.away .cartridge { opacity: 0; }
 .home-new { margin-top: auto; }
 
 /* Holding a cartridge picks it up, so a long press shouldn't select its text or open the link's menu. */

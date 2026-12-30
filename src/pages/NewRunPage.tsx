@@ -9,6 +9,7 @@ import { capital, lookColors, TopBar } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
 import { choicesFor, RuleSwitches, toNewRules } from '../components/RuleSwitches';
 import { Cartridge } from '../components/Cartridge';
+import { CartridgeColors } from '../components/CartridgeColors';
 import { Switch } from '../components/Switch';
 import { VIEW_HINT } from '../components/Together';
 import { PickedPicture, saveThumbnail, ThumbnailPicker } from '../components/ThumbnailPicker';
@@ -16,7 +17,7 @@ import type { PickedThumbnail } from '../components/ThumbnailPicker';
 import { account } from '../data/account';
 import { friendCodeProblem, showFriendCode } from '../data/friendCode';
 import { hasServer, LIMITS, store } from '../data/store';
-import type { PlayStyle } from '../data/store';
+import type { CartridgeColor, PlayStyle } from '../data/store';
 import { useAction } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
 import { customGameInfo, fullName, GAME_TAGS, GAMES, searchGames } from '../game/games';
@@ -62,6 +63,7 @@ export function NewRunPage() {
   const [style, setStyle] = useState<PlayStyle>('nuzlocke');
   const [rules, setRules] = useState(() => choicesFor(startingRules('nuzlocke'), 'nuzlocke'));
   const [picked, setPicked] = useState<PickedThumbnail>('color:cave');
+  const [color, setColor] = useState<CartridgeColor | null>(null);
   const { busy, error, act } = useAction();
 
   const games = useMemo(() => [...(custom.data ?? []).map(customGameInfo), ...GAMES], [custom.data]);
@@ -101,6 +103,7 @@ export function NewRunPage() {
         rules: toNewRules(rules),
         invite: together ? codes : [],
       });
+      if (color) await store.setCartridge(made.current, color);
       if (share) await store.setSharing(made.current, true);
     });
     if (done) navigate(`/run/${made.current}`, { replace: true });
@@ -113,6 +116,7 @@ export function NewRunPage() {
           name={name.trim() || 'Untitled run'}
           gameName={game ? fullName(game) : 'No game picked yet'}
           style={style}
+          color={color}
           players={together ? 1 + codes.length : 1}
           picture={<PickedPicture picked={picked} region={game?.region} />}
         />
@@ -232,6 +236,8 @@ export function NewRunPage() {
           {step === 'thumbnail' && (
             <>
               <ThumbnailPicker value={picked} onValue={setPicked} />
+              <h3>Cartridge color</h3>
+              <CartridgeColors value={color} onValue={setColor} style={style} />
               {hasServer && !together && <ShareSwitch share={share} onShare={setShare} />}
               <section className="new-run-summary-phone">
                 <h2>Your run</h2>

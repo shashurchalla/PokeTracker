@@ -22,15 +22,25 @@ function trace(points: Float32Array): Path2D {
 /** Radians a second. */
 const PACE = 0.35;
 const START = 0.55;
+/** How far round each run's place has turned, so it looks the same wherever its cartridge goes. */
+const turned = new Map<string, number>();
+
+interface PlaceArtProps {
+  place: Place;
+  tinted?: boolean;
+  still?: boolean;
+  /** The run it's for, when its cartridge moves about. */
+  of?: string;
+}
 
 /** A place drawn in lines of light, turning slowly. Only decoration, so what it shows is always said in words nearby. */
-export function PlaceArt({ place, tinted = false, still = false }: { place: Place; tinted?: boolean; still?: boolean }) {
+export function PlaceArt({ place, tinted = false, still = false, of }: PlaceArtProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current!;
     const pen = element.getContext('2d');
     if (!pen) return;
-    let angle = START;
+    let angle = (of && turned.get(of)) || START;
     let ink = inks(place, tinted);
     let stop: (() => void) | null = null;
     let seen = false;
@@ -64,6 +74,8 @@ export function PlaceArt({ place, tinted = false, still = false }: { place: Plac
       }
     };
 
+    // Drawn before it's scrolled to as well, since its cartridge can be sent for at any time.
+    draw();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const settle = () => {
       stop?.();
@@ -73,6 +85,7 @@ export function PlaceArt({ place, tinted = false, still = false }: { place: Plac
       if (!calm.matches && !still) {
         stop = onTick((seconds) => {
           angle += seconds * PACE;
+          if (of) turned.set(of, angle);
           draw();
         });
       }
@@ -82,11 +95,11 @@ export function PlaceArt({ place, tinted = false, still = false }: { place: Plac
       settle();
     }, { rootMargin: '80px' });
     watch.observe(element);
-    const resized = new ResizeObserver(() => seen && draw());
+    const resized = new ResizeObserver(draw);
     resized.observe(element);
     const recolored = new MutationObserver(() => {
       ink = inks(place, tinted);
-      if (seen) draw();
+      draw();
     });
     recolored.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     calm.addEventListener('change', settle);
@@ -97,6 +110,6 @@ export function PlaceArt({ place, tinted = false, still = false }: { place: Plac
       recolored.disconnect();
       calm.removeEventListener('change', settle);
     };
-  }, [place, tinted, still]);
+  }, [place, tinted, still, of]);
   return <canvas ref={canvas} className="place-art" aria-hidden="true" />;
 }

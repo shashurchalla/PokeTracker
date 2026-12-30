@@ -2,7 +2,7 @@
 import { cleanName, nameProblem } from './accountRules';
 import { checkBackup } from './backup';
 import type { Backup } from './backup';
-import { checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText, fromBase64, invalid, matching, optionalText, refuse, toBase64 } from './checks';
+import { checkColor, checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText, fromBase64, invalid, matching, optionalText, refuse, toBase64 } from './checks';
 import { newId } from './ids';
 import { FIRST_COLOR, PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, secondCatch, StoreError } from './records';
@@ -268,8 +268,11 @@ function newAttempt(runId: string, number: number): Attempt {
   return { id: newId(), run_id: runId, number, started_at: now(), ended_at: null, end_note: null };
 }
 
+/** Runs saved before cartridges had colors have none. */
+const withColor = (member: RunMember): RunMember => ({ ...member, cartridge: member.cartridge ?? null });
+
 function newMember(runId: string): RunMember {
-  return { run_id: runId, user_id: PLAYER_ID, sort_order: 0, joined_at: now() };
+  return { run_id: runId, user_id: PLAYER_ID, sort_order: 0, cartridge: null, joined_at: now() };
 }
 
 const BACKUP_TABLES = [
@@ -344,7 +347,7 @@ export function createLocalStore(): Store {
               t.get('positions', [attempt.id, PLAYER_ID]),
               t.of('badges', attempt.id),
             ]);
-            return { run, member, attempt, position: position ?? null, badges: badges.map((b) => b.gym_id), players: 1 };
+            return { run, member: withColor(member), attempt, position: position ?? null, badges: badges.map((b) => b.gym_id), players: 1 };
           }),
         );
       }),
@@ -361,7 +364,7 @@ export function createLocalStore(): Store {
         const profile = await t.get('profiles', PLAYER_ID);
         if (!profile) throw new Error('The player is missing.');
         const { id, display_name, avatar, avatar_color } = profile;
-        return { run, members, rules, attempts, players: [{ id, display_name, avatar, avatar_color }], me: id, share: null };
+        return { run, members: members.map(withColor), rules, attempts, players: [{ id, display_name, avatar, avatar_color }], me: id, share: null };
       }),
 
     createRun: (input) =>
@@ -420,6 +423,14 @@ export function createLocalStore(): Store {
         }
       }),
 
+    setCartridge: (runId, color) =>
+      write(async (t) => {
+        const cartridge = checkColor(color);
+        const member = await t.get('run_members', [(await findRun(t, runId)).id, PLAYER_ID]);
+        if (!member) throw new Error('A run is incomplete.');
+        await t.put('run_members', { ...member, cartridge });
+      }),
+
     duplicateRun: (runId, withProgress) =>
       write(async (t) => {
         const run = await findRun(t, runId);
@@ -432,7 +443,7 @@ export function createLocalStore(): Store {
           created_at: now(),
           finished_at: withProgress ? run.finished_at : null,
         });
-        await t.add('run_members', newMember(copyId));
+        await t.add('run_members', { ...newMember(copyId), cartridge: (await t.get('run_members', [runId, PLAYER_ID]))?.cartridge ?? null });
         for (const rule of await t.of('run_rules', runId)) await t.add('run_rules', { ...rule, run_id: copyId });
         const attempt = newAttempt(copyId, 1);
         await t.add('attempts', attempt);

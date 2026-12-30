@@ -19,6 +19,8 @@
   --glow: #8DFFE4;  --glow-dim: #8FD6C6;
   --scan: rgba(0, 0, 0, .2);  --glass-edge: rgba(0, 0, 0, .62);  --glass-shine: rgba(255, 255, 255, .17);
   --halo: 0 0 12px rgba(70, 255, 208, .55);
+  --scan-deep: rgba(0, 0, 0, .25);  --tube-shine: rgba(255, 255, 255, .2);  --roll: rgba(141, 255, 228, .09);
+  --grille-red: rgba(255, 40, 40, .07);  --grille-green: rgba(40, 255, 90, .05);  --grille-blue: rgba(60, 90, 255, .08);
   --fringe-red: rgba(255, 59, 42, .5);  --fringe-blue: rgba(47, 125, 255, .6);
   --route: #FF7A55;  --paper: #FFF3D6;
 
@@ -37,6 +39,19 @@
   --linklock: #1F63AB;  --linklock-shade: #15467B;
   --custom: #7A4596;  --custom-shade: #55306A;
   --pins: #FFCF6B;
+  /* and the ones a player can pick */
+  --shell-red: #C7351E;  --shell-red-shade: #8F2414;
+  --shell-orange: #B4500F;  --shell-orange-shade: #7E3709;
+  --shell-yellow: #F2BE3E;  --shell-yellow-shade: #BD8716;
+  --shell-green: #2E7A36;  --shell-green-shade: #1D5424;
+  --shell-teal: #17806F;  --shell-teal-shade: #0E5A4E;
+  --shell-blue: #1F63AB;  --shell-blue-shade: #15467B;
+  --shell-purple: #7A4596;  --shell-purple-shade: #55306A;
+  --shell-pink: #BF3878;  --shell-pink-shade: #872353;
+  --shell-brown: #7A4B2C;  --shell-brown-shade: #54321B;
+  --shell-gray: #5E6670;  --shell-gray-shade: #41474F;
+  --shell-white: #F3EEE2;  --shell-white-shade: #C6BCA6;
+  --shell-black: #35302E;  --shell-black-shade: #1B1716;
 
   /* drawn places */
   --line-amber: #FFBE4D;
@@ -127,6 +142,7 @@
   --glow: #0B5A52;  --glow-dim: #3F6B64;
   --scan: rgba(11, 90, 82, .07);  --glass-edge: rgba(11, 70, 63, .3);  --glass-shine: rgba(255, 255, 255, .25);
   --halo: 0 0 0 transparent;
+  --scan-deep: rgba(11, 90, 82, .11);  --tube-shine: rgba(255, 255, 255, .6);  --roll: rgba(255, 255, 255, .28);
   --route: #E2401F;  --paper: #201310;
   --alive: #8EE3CC;
   --amber-text: #9A4A00;  --loss-on-run: #A82C18;
@@ -149,6 +165,7 @@
   --field: #180B33;
   --glow: #DCB8FF;  --glow-dim: #BDA3E6;
   --halo: 0 0 12px rgba(196, 120, 255, .6);
+  --roll: rgba(220, 184, 255, .09);
   --paper: #F8ECFF;
   --action: #C2216F;  --action-lit: #EE72AB;  --action-shade: #4F2496;
   --alive: #DCB8FF;

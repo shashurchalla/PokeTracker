@@ -20,6 +20,8 @@ let frame = 0;
 let last = 0;
 let scrolled = false;
 let restUntil = 0;
+let hushUntil = 0;
+let beat = 0;
 const onScroll = () => {
   scrolled = true;
 };
@@ -35,8 +37,13 @@ function tick(now: number) {
   scrolled = false;
   if (now < restUntil) return;
   let left = AT_ONCE;
+  beat++;
   for (const turn of [...drawing]) {
     if (!drawing.has(turn)) continue;
+    if (now < hushUntil && !(turn.always && beat % 2)) {
+      if (turn.always) turn.owed += seconds;
+      continue;
+    }
     turn.owed += seconds;
     if (!turn.always && left-- <= 0) continue;
     drawing.delete(turn);
@@ -50,6 +57,11 @@ function tick(now: number) {
     }
   }
 }
+
+/** Leaves the browser free for something that has to move smoothly: for this many milliseconds, what's `always` drawn is drawn half as often and the rest hold still. */
+export const hush = (time: number): void => {
+  hushUntil = performance.now() + time;
+};
 
 /** Calls `draw` with the seconds since it was last called. When there are many they take turns, except those that are `always` drawn. Returns how to stop. */
 export function onTick(draw: Draw, always = false): () => void {

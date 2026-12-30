@@ -1,8 +1,8 @@
 // Checks every value before it's saved, on the device or online. The database has the same rules and the last word there.
 import { wholePicture } from './pictureInfo';
 import { isPlainText } from './plainText';
-import { LIMITS, PATTERNS, StoreError } from './records';
-import type { CustomGameData, RunRule } from './records';
+import { CARTRIDGE_COLORS, LIMITS, PATTERNS, StoreError } from './records';
+import type { CartridgeColor, CustomGameData, RunRule } from './records';
 
 export const refuse = (message: string) => new StoreError('refused', message);
 export const invalid = (message: string) => new StoreError('invalid', message);
@@ -25,6 +25,12 @@ export function optionalText(value: string | null | undefined, max: number, what
 export function matching(value: unknown, pattern: RegExp, what: string): string {
   if (typeof value !== 'string' || !pattern.test(value)) throw invalid(`${what} isn't valid.`);
   return value;
+}
+
+export function checkColor(color: unknown): CartridgeColor | null {
+  const found = color === null ? null : CARTRIDGE_COLORS.find((c) => c === color);
+  if (found === undefined) throw invalid("That color isn't one of the choices.");
+  return found;
 }
 
 export function checkLevel(level: number | null | undefined): number | null {

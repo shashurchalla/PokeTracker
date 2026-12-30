@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { onTick } from './clock';
 import { angleAt, orbit, REACH, stage, STOPS, TILT } from './orbit';
+import { tubeOf } from './tube';
 import { SHAPES } from './places';
 import type { Place } from './places';
 import { spring } from './spring';
@@ -17,11 +18,15 @@ interface Scene {
 const TURN = Math.PI * 2;
 const START = 0.55;
 const MOST_SAUCERS = 10;
+/** Seconds for the band to roll down once. */
+const ROLL = 7;
+/** A tube is a little soft, so it doesn't need every pixel of a phone's screen. */
+const SHARPEST = 1.5;
 
 const inks = () => {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string) => style.getPropertyValue(name).trim();
-  return { glow: read('--glow'), amber: read('--line-amber'), tube: read('--tube'), lit: read('--tube-lit'), craft: read('--paper'), red: read('--fringe-red'), blue: read('--fringe-blue'), glows: read('color-scheme') !== 'light' };
+  return { glow: read('--glow'), amber: read('--line-amber'), tube: read('--tube'), lit: read('--tube-lit'), craft: read('--paper'), red: read('--fringe-red'), blue: read('--fringe-blue'), roll: read('--roll'), glows: read('color-scheme') !== 'light' };
 };
 
 /** What the handheld shows: the place a run is at, with its route around it and a saucer for each player. */
@@ -33,9 +38,13 @@ export function ScreenArt(scene: Scene) {
 
   useEffect(() => {
     const element = canvas.current!;
-    const pen = element.getContext('2d');
-    if (!pen) return;
+    const glass = element.getContext('2d');
+    // Everything is drawn here first, then shown the way an old tube would.
+    const layer = document.createElement('canvas');
+    const pen = layer.getContext('2d');
+    if (!pen || !glass) return;
     const copy = document.createElement('canvas');
+    const tube = tubeOf(glass);
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let ink = inks();
     let shown = wanted.current;
@@ -48,10 +57,10 @@ export function ScreenArt(scene: Scene) {
     const along = spring(0, 26, 9.5);
 
     const draw = () => {
-      const [width, height, sharp] = [element.clientWidth, element.clientHeight, Math.min(2, devicePixelRatio || 1)];
+      const [width, height, sharp] = [element.clientWidth, element.clientHeight, Math.min(SHARPEST, devicePixelRatio || 1)];
       const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
       if (w === 0 || h === 0) return;
-      if (element.width !== w || element.height !== h) [element.width, element.height] = [w, h];
+      for (const one of [element, layer]) if (one.width !== w || one.height !== h) [one.width, one.height] = [w, h];
       pen.setTransform(sharp, 0, 0, sharp, 0, 0);
       pen.clearRect(0, 0, width, height);
       pen.lineCap = pen.lineJoin = 'round';
@@ -96,16 +105,7 @@ export function ScreenArt(scene: Scene) {
       }
       const clear = Math.min(1, 0.25 + tall);
       for (const [path, color] of [[lines[0], ink.glow], [lines[1], ink.amber]] as const) {
-        if (ink.glows) {
-          stroke(path, color, 5, 0.12 * clear);
-          for (const [fringe, by] of [[ink.red, -0.8], [ink.blue, 0.8]] as const) {
-            pen.save();
-            pen.translate(by, 0);
-            stroke(path, fringe, 1.1, clear);
-            pen.restore();
-          }
-        }
-        stroke(path, color, 1.3, clear);
+        stroke(path, color, 1.5, clear);
       }
       if (shown.place === 'volcano' && tall > 0.6 && !calm.matches) {
         for (let i = 0; i < 4; i++) {
@@ -120,9 +120,7 @@ export function ScreenArt(scene: Scene) {
       const at = Math.max(0, Math.min(STOPS - 1, along.at));
       stroke(ring(REACH, angleAt(0), angleAt(STOPS - 1)), ink.glow, 1.4, 0.5);
       if (at > 0.01) {
-        const part = ring(REACH, angleAt(0), angleAt(at));
-        if (ink.glows) stroke(part, ink.amber, 11, 0.18);
-        stroke(part, ink.amber, 3.6);
+        stroke(ring(REACH, angleAt(0), angleAt(at)), ink.amber, 3.6);
       }
       for (let i = 0; i < STOPS; i++) {
         const [sx, sy] = orbit(i, width, height);
@@ -170,7 +168,7 @@ export function ScreenArt(scene: Scene) {
         if (copy.width !== w || copy.height !== h) [copy.width, copy.height] = [w, h];
         const other = copy.getContext('2d')!;
         other.clearRect(0, 0, w, h);
-        other.drawImage(element, 0, 0);
+        other.drawImage(layer, 0, 0);
         pen.setTransform(1, 0, 0, 1, 0, 0);
         pen.globalAlpha = 1;
         pen.clearRect(0, 0, w, h);
@@ -178,6 +176,20 @@ export function ScreenArt(scene: Scene) {
           const tall = Math.min(14, h - row);
           pen.drawImage(copy, 0, row, w, tall, Math.sin(row * 0.021 + time * 17) * tear * 46 * sharp, row, w, tall);
         }
+      }
+      // While it tunes in, the colors come further apart too.
+      tube(layer, ink, sharp, 1.4 + tear * 3);
+      // A faint band rolls slowly down the picture.
+      if (!calm.matches) {
+        const tall = h * 0.4;
+        const top = ((time / ROLL) % 1) * (h + tall) - tall;
+        const band = glass.createLinearGradient(0, top, 0, top + tall);
+        band.addColorStop(0, 'transparent');
+        band.addColorStop(0.8, ink.roll);
+        band.addColorStop(1, 'transparent');
+        glass.globalAlpha = 1;
+        glass.fillStyle = band;
+        glass.fillRect(0, top, w, tall);
       }
     };
 

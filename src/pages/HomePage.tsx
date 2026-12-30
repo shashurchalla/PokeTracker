@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { FocusEvent, MouseEvent, PointerEvent } from 'react';
 import type { Place } from '../art/places';
 import { Button, ButtonLink } from '../components/Button';
 import { Cartridge } from '../components/Cartridge';
@@ -8,6 +8,7 @@ import { Handheld } from '../components/Handheld';
 import { Icon } from '../components/icons';
 import { Avatar, Failed, Thumbnail, Waiting } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
+import { Pointer } from '../components/Pointer';
 import { RunMenu } from '../components/RunMenu';
 import { SearchTags } from '../components/SearchTags';
 import { Title } from '../components/Title';
@@ -145,6 +146,8 @@ export function HomePage() {
     setSort(next);
     store.updatePreferences({ sort: next }).catch((error: unknown) => setProblem(messageOf(error)));
   };
+  /** The bay the mouse or the keyboard is on. Without one, the selector is at the run that's picked. */
+  const [pointed, setPointed] = useState<string | null>(null);
   const wide = useMedia('(min-width: 900px)');
   const open = useCallback((id: string) => navigate(runAddress(id)), []);
   const slotted = useSlot(data ? data.cards.map((c) => c.run.id) : null, open);
@@ -157,6 +160,7 @@ export function HomePage() {
   const step = (way: Way) => {
     const bays = [...(carrying.list.current?.querySelectorAll<HTMLElement>('[data-run]') ?? [])];
     const columns = bays.filter((bay) => bay.offsetTop === bays[0]!.offsetTop).length;
+    setPointed(null);
     const next = shown[nextOnShelf(ids.indexOf(slotted.picked ?? ''), way, columns, ids.length)];
     if (next?.run.id !== slotted.picked) pick(next, false);
   };
@@ -211,6 +215,7 @@ export function HomePage() {
   return (
     <div className="page home">
       {!wide && top}
+      <div className="home-air" ref={slotted.air} aria-hidden="true" inert />
       <Handheld
         slot={slotted.slot}
         body={slotted.body}
@@ -225,7 +230,8 @@ export function HomePage() {
             name={loaded.run.name}
             gameName={loaded.run.game_name}
             style={loaded.run.play_style}
-            picture={<Thumbnail thumbnail={loaded.run.thumbnail} region={regionOfRun(loaded.run)} still />}
+            color={loaded.member.cartridge}
+            picture={<Thumbnail thumbnail={loaded.run.thumbnail} region={regionOfRun(loaded.run)} of={loaded.run.id} still />}
             finished={loaded.run.finished_at !== null}
             players={loaded.players}
           />
@@ -282,68 +288,80 @@ export function HomePage() {
             </Button>
           </div>
         )}
-        <ul className="home-runs" ref={carrying.list}>
-          {shown.map((card) => {
-            const { run, place, players, done } = card;
-            const state = [canMove && 'can-carry', slotted.picked === run.id && 'picked-run', slotted.away === run.id && 'away'].filter(Boolean).join(' ');
-            return (
-              <li
-                key={run.id}
-                data-run={run.id}
-                className={state || undefined}
-                onPointerDown={canMove ? (event) => carrying.press(event, run.id) : undefined}
-                // The browser's own way of dragging a link would get in the way.
-                onDragStart={canMove ? (event) => event.preventDefault() : undefined}
-              >
-                <Cartridge
-                  name={run.name}
-                  gameName={run.game_name}
-                  style={run.play_style}
-                  picture={<Thumbnail thumbnail={run.thumbnail} region={regionOfRun(run)} />}
-                  finished={run.finished_at !== null}
-                  players={players}
-                  place={place}
-                  done={done}
-                  link={{ to: runAddress(run.id), onClick: (event) => press(event, card), current: slotted.picked === run.id }}
-                  onPicture={
-                    canMove && (
-                      <button
-                        type="button"
-                        className="cartridge-button cartridge-handle"
-                        aria-label={`Move ${run.name}. Drag, or use the arrow keys.`}
-                        onPointerDown={(event) => carrying.start(event, run.id)}
-                        onKeyDown={(event) => {
-                          const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key] as -1 | 1 | undefined;
-                          if (!by) return;
-                          event.preventDefault();
-                          move(run.id, by);
-                        }}
-                      >
-                        <span>
-                          <Icon name="drag" size={18} />
-                        </span>
-                      </button>
-                    )
-                  }
+        <div className="home-shelf">
+          <Pointer list={carrying.list} at={pointed && ids.includes(pointed) ? pointed : slotted.picked} order={ids} />
+          <ul className="home-runs" ref={carrying.list}>
+            {shown.map((card) => {
+              const { run, place, players, done } = card;
+              const inside = slotted.picked === run.id;
+              // Its cartridge is in the handheld or in the air, so its bay is empty.
+              const out = inside || slotted.flying.includes(run.id);
+              const state = [canMove && 'can-carry', inside && 'picked-run', out && 'out'].filter(Boolean).join(' ');
+              return (
+                <li
+                  key={run.id}
+                  data-run={run.id}
+                  className={state || undefined}
+                  onPointerEnter={(event: PointerEvent) => event.pointerType === 'mouse' && setPointed(run.id)}
+                  onPointerLeave={() => setPointed(null)}
+                  onFocus={(event: FocusEvent) => event.target.matches(':focus-visible') && setPointed(run.id)}
+                  onBlur={() => setPointed(null)}
+                  onPointerDown={canMove ? (event) => carrying.press(event, run.id) : undefined}
+                  // The browser's own way of dragging a link would get in the way.
+                  onDragStart={canMove ? (event) => event.preventDefault() : undefined}
                 >
-                  <button type="button" className="cartridge-button" aria-label={`Options for ${run.name}`} onClick={() => setMenuFor(run.id)}>
-                    <span>
-                      <Icon name="more" size={22} />
-                    </span>
-                  </button>
-                </Cartridge>
+                  <Cartridge
+                    name={run.name}
+                    gameName={run.game_name}
+                    style={run.play_style}
+                    color={card.member.cartridge}
+                    picture={<Thumbnail thumbnail={run.thumbnail} region={regionOfRun(run)} of={run.id} still={out} />}
+                    finished={run.finished_at !== null}
+                    players={players}
+                    place={place}
+                    done={done}
+                    link={{ to: runAddress(run.id), onClick: (event) => press(event, card), current: inside }}
+                    onPicture={
+                      canMove && (
+                        <button
+                          type="button"
+                          className="cartridge-button cartridge-handle"
+                          aria-label={`Move ${run.name}. Drag, or use the arrow keys.`}
+                          onPointerDown={(event) => carrying.start(event, run.id)}
+                          onKeyDown={(event) => {
+                            const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key] as -1 | 1 | undefined;
+                            if (!by) return;
+                            event.preventDefault();
+                            move(run.id, by);
+                          }}
+                        >
+                          <span>
+                            <Icon name="drag" size={18} />
+                          </span>
+                        </button>
+                      )
+                    }
+                  >
+                    {inside && <span className="bay-note">In the handheld</span>}
+                    <button type="button" className="cartridge-button" aria-label={`Options for ${run.name}`} onClick={() => setMenuFor(run.id)}>
+                      <span>
+                        <Icon name="more" size={22} />
+                      </span>
+                    </button>
+                  </Cartridge>
+                </li>
+              );
+            })}
+            {data && typed === '' && style === 'all' && (
+              <li>
+                <Link to="/new" className="home-empty" aria-label="Empty slot. Start a run.">
+                  <Icon name="plus" size={28} />
+                  Empty slot
+                </Link>
               </li>
-            );
-          })}
-          {data && typed === '' && style === 'all' && (
-            <li>
-              <Link to="/new" className="home-empty" aria-label="Empty slot. Start a run.">
-                <Icon name="plus" size={28} />
-                Empty slot
-              </Link>
-            </li>
-          )}
-        </ul>
+            )}
+          </ul>
+        </div>
         <div className="home-new">
           <ButtonLink to="/new" wide>
             Start a new game
@@ -368,6 +386,7 @@ export function HomePage() {
           run={menuCard.run}
           isCreator={menuCard.run.creator_id === menuCard.member.user_id}
           players={menuCard.players}
+          color={menuCard.member.cartridge}
           onClose={() => setMenuFor(null)}
           onChanged={home.reload}
           onDeleted={home.reload}

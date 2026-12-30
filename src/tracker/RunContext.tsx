@@ -4,7 +4,7 @@ import { ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Failed, Waiting } from '../components/pieces';
 import { store } from '../data/store';
-import type { AttemptDetails, Player, Run, RunDetails, RunRule } from '../data/store';
+import type { AttemptDetails, CartridgeColor, Player, Run, RunDetails, RunRule } from '../data/store';
 import { messageOf } from '../data/useAction';
 import { useWhenBack } from '../data/useWhenBack';
 import { loadGameOf } from '../game/games';
@@ -43,6 +43,8 @@ interface RunValue {
   /** Only on the player's own tracker. The server decides what is really allowed. */
   canEdit: boolean;
   isCreator: boolean;
+  /** The color this player picked for the cartridge. */
+  color: CartridgeColor | null;
   /** More than one player. */
   together: boolean;
   /** Linked Pokémon share what happens to them. */
@@ -199,6 +201,7 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
       everyoneOpen: openOf(data.attempts),
       canEdit: viewing.id === me,
       isCreator: me !== null && run.creator_id === me,
+      color: data.details.members.find((m) => m.user_id === me)?.cartridge ?? null,
       together: players.length > 1,
       linked: run.play_style === 'linklock' && rules.some((r) => r.rule_key === 'link' && r.enabled),
       who: (player) => (player === me ? 'You' : (players.find((p) => p.id === player)?.display_name ?? 'Someone who left')),

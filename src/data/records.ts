@@ -45,11 +45,16 @@ export interface Run {
   finished_at: Timestamp | null;
 }
 
+export const CARTRIDGE_COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown', 'gray', 'white', 'black'] as const;
+export type CartridgeColor = (typeof CARTRIDGE_COLORS)[number];
+
 export interface RunMember {
   run_id: string;
   user_id: string;
   /** This player's own order on the home page. */
   sort_order: number;
+  /** The color this player picked for the cartridge. Null is the color of its play style. */
+  cartridge: CartridgeColor | null;
   joined_at: Timestamp;
 }
 

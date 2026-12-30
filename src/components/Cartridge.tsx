@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import type { PlayStyle } from '../data/store';
+import type { CartridgeColor, PlayStyle } from '../data/store';
 import { Link } from '../router';
 import { capital } from './pieces';
 import './Cartridge.css';
@@ -8,6 +8,8 @@ export interface CartridgeProps {
   name: string;
   gameName: string;
   style: PlayStyle;
+  /** The color its player picked. Without one it has the color of its play style. */
+  color?: CartridgeColor | null;
   picture: ReactNode;
   finished?: boolean;
   /** Shown when there's more than one. */
@@ -23,11 +25,17 @@ export interface CartridgeProps {
 }
 
 const SHELLS: Record<PlayStyle, string> = { normal: 'cartridge-normal', nuzlocke: 'cartridge-nuzlocke', linklock: 'cartridge-linklock', custom: 'cartridge-custom' };
+const COLORS: Record<CartridgeColor, string> = {
+  red: 'cartridge-red', orange: 'cartridge-orange', yellow: 'cartridge-yellow', green: 'cartridge-green', teal: 'cartridge-teal', blue: 'cartridge-blue',
+  purple: 'cartridge-purple', pink: 'cartridge-pink', brown: 'cartridge-brown', gray: 'cartridge-gray', white: 'cartridge-white', black: 'cartridge-black',
+};
+/** Only ever one of the names above, whatever was saved. */
+export const shellOf = (style: PlayStyle, color?: CartridgeColor | null) => (color && Object.hasOwn(COLORS, color) ? COLORS[color] : SHELLS[style]);
 
-export function Cartridge({ name, gameName, style, picture, finished, players = 1, place, done, link, onPicture, children }: CartridgeProps) {
+export function Cartridge({ name, gameName, style, color, picture, finished, players = 1, place, done, link, onPicture, children }: CartridgeProps) {
   const Box = link ? 'article' : 'span';
   return (
-    <Box className={`cartridge ${SHELLS[style]}${finished ? ' cartridge-finished' : ''}`}>
+    <Box className={`cartridge ${shellOf(style, color)}${finished ? ' cartridge-finished' : ''}`}>
       <span className="cartridge-grip" aria-hidden="true" />
       {link ? (
         <h2 className="cartridge-name">

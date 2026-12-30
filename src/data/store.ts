@@ -5,6 +5,7 @@ import { hasServer } from './server';
 import type {
   Attempt,
   Badge,
+  CartridgeColor,
   CustomGame,
   CustomGameData,
   Death,
@@ -121,6 +122,8 @@ export interface Store {
   updateRun(runId: string, changes: Partial<Pick<Run, 'name' | 'thumbnail' | 'finished_at'>>): Promise<void>;
   /** The player's own order on the home page, first to last. */
   setRunOrder(runIds: string[]): Promise<void>;
+  /** The color of a run's cartridge on this player's own home page. Null goes back to the color of its play style. */
+  setCartridge(runId: string, color: CartridgeColor | null): Promise<void>;
   /** With progress, the open attempt is copied too. */
   duplicateRun(runId: string, withProgress: boolean): Promise<string>;
   /** The last player to leave deletes the run. */

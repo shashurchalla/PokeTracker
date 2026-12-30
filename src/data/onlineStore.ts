@@ -2,7 +2,7 @@
 import { checkBackup } from './backup';
 import type { Backup } from './backup';
 import {
-  checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText,
+  checkColor, checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText,
   cleanFriendCode, fromBase64, invalid, matching, optionalText, refuse, toBase64,
 } from './checks';
 import { newId } from './ids';
@@ -11,14 +11,14 @@ import { copies, savedLogin } from './localStore';
 import { wholePicture } from './pictureInfo';
 import { PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, StoreError } from './records';
-import type { Attempt, Badge, CustomGame, Death, Encounter, Invite, Player, Position, Profile, RuleBreak, Run, RunMember, RunRule } from './records';
+import type { Attempt, Badge, CartridgeColor, CustomGame, Death, Encounter, Invite, Player, Position, Profile, RuleBreak, Run, RunMember, RunRule } from './records';
 import { cleanName, nameProblem } from './accountRules';
 import { ask, explain, offline, server } from './server';
 import { readShared } from './shared';
 import type { AttemptDetails, BroughtIn, RunDetails, RunSummary, Store } from './store';
 
 const RUN = 'id, creator_id, name, game_id, game_name, game_data, play_style, thumbnail, created_at, finished_at';
-const MEMBER = 'run_id, user_id, sort_order, joined_at';
+const MEMBER = 'run_id, user_id, sort_order, cartridge, joined_at';
 const RULE = 'run_id, rule_key, label, enabled';
 const ATTEMPT = 'id, run_id, number, started_at, ended_at, end_note';
 const ENCOUNTER = 'id, attempt_id, user_id, location_id, species, nickname, level, is_shiny, is_extra, state, death_id, released_by, created_at';
@@ -297,6 +297,21 @@ async function writeBackup(): Promise<string> {
   return JSON.stringify({ app: 'poketracker', version: 1, saved_at: new Date().toISOString(), ...backup });
 }
 
+async function setCartridge(runId: string, color: CartridgeColor | null): Promise<void> {
+  const cartridge = checkColor(color);
+  await changeOne(() => server().from('run_members').update({ cartridge }).eq('run_id', run(runId)).eq('user_id', me()).select('run_id'), NO_RUN);
+}
+
+/** Gives a run that was just copied the color it had. The run is safe by then, so a color that's lost on the way isn't worth an error. */
+async function keepColor(runId: string, find: () => Promise<CartridgeColor | null | undefined>): Promise<void> {
+  try {
+    const color = await find();
+    if (color) await setCartridge(runId, color);
+  } catch {
+    // It keeps the color of its play style.
+  }
+}
+
 async function bringIn(text: string): Promise<BroughtIn> {
   const b = checkBackup(text);
   const sources = [...b.runs, ...b.custom_games].map((x) => x.id);
@@ -328,7 +343,10 @@ async function bringIn(text: string): Promise<BroughtIn> {
         positions: inRun(b.positions),
       },
     });
-    if (made) added++;
+    if (made) {
+      added++;
+      await keepColor(made, async () => b.run_members.find((m) => m.run_id === r.id)?.cartridge);
+    }
   }
   // The picture too, unless the account has one.
   const { avatar, avatar_color } = b.profiles[0]!;
@@ -405,7 +423,15 @@ export function createOnlineStore(device: Store): Store {
     },
 
     setRunOrder: (runIds) => call('set_run_order', { p_runs: runIds.map(run) }),
-    duplicateRun: async (runId, withProgress) => call<string>('duplicate_run', { p_run: run(runId), p_with_progress: withProgress }),
+    setCartridge,
+    duplicateRun: async (runId, withProgress) => {
+      const copy = await call<string>('duplicate_run', { p_run: run(runId), p_with_progress: withProgress });
+      await keepColor(copy, async () => {
+        const { data } = await ask(server().from('run_members').select('cartridge').eq('run_id', runId).eq('user_id', me()).single());
+        return (data as Pick<RunMember, 'cartridge'>).cartridge;
+      });
+      return copy;
+    },
     leaveRun: async (runId) => {
       await call('leave_run', { p_run: run(runId) });
       void dropUnused().catch(() => {});
