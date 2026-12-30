@@ -1,0 +1,66 @@
+/* Hovering, pressing and moving between pages. Loaded after every page's own styles.
+   base.css turns all of it off for anyone whose device asks for less motion. */
+
+/* Pages and tabs */
+@keyframes arrive { from { opacity: 0; translate: 0 8px; } }
+.page-main, .tracker-main, .tracker-aside > *, .new-run-columns, .team-grid, .team-aside > section { animation: arrive var(--calm) var(--ease); }
+@keyframes leave { to { opacity: 0; transform: translateY(24px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.sheet[open]::backdrop { animation: fade-in 200ms ease-out; }
+.sheet-leaving { animation: leave 150ms ease-in forwards; pointer-events: none; }
+.sheet-leaving::backdrop { background: var(--shade); animation: fade-out 150ms ease-in forwards; }
+.toast { animation: arrive var(--calm) var(--spring); }
+
+/* Colors and shapes that change */
+.button, .icon-button, .pill span, .switch-track, .field input, .field select, .run-card-button span, .mon-box span, .entry-step, .entry-fact,
+.tracker-link, .tracker-home, .match, .game-row, .rule-tile, .style-card, .picker-color span, .picker-import span, .picture-grid button, .picture-groups button,
+.picture-colors span, .settings-theme span, .menu-choice span, .home-bell, .home-profile, .list-row, .settings-link, .player-pills a {
+  transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease), box-shadow var(--quick) var(--ease),
+    filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--quick) var(--ease);
+}
+.run-card, .stop, .mon-card, .team-row { transition: background-color var(--calm) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--calm) var(--ease); }
+.thumbnail img, .stop-art, .art, .art img, .art svg, .rule-tile-art svg, .style-icon svg { transition: scale var(--calm) var(--ease), rotate var(--calm) var(--ease), background-color var(--calm) var(--ease); }
+.icon-button svg, .button svg, .tracker-link svg, .tracker-home svg, .run-card-button svg, .home-bell svg { transition: translate var(--quick) var(--ease), rotate var(--calm) var(--ease), scale var(--quick) var(--ease); }
+.track > span, .bar { transition: width 400ms var(--ease); }
+.stop-dot, .stop-line, .badge-bar span, .new-run-steps span { transition: background-color var(--calm) var(--ease), border-color var(--calm) var(--ease); }
+
+/* A card that moves is drawn above the invisible control that covers it, so the control has to stay on top. */
+.pill input, .style-pick input, .picker-color input, .picker-import input, .picture-colors input, .menu-choice input, .game-pick input { z-index: 1; }
+
+/* Pressing, on any device */
+.button:active:not(:disabled), .icon-button:active:not(:disabled), .pill:active span, .entry-step:active:not(:disabled), .run-card-button:active span, .mon-box:active span { scale: .95; }
+.stop:is(a, button):active, .match:active, .rule-tile:active, .picture-grid button:active, .picture-groups button:active { scale: .985; }
+
+/* Hovering, only where there's something to hover with. A run being carried is left alone. */
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled) { filter: brightness(1.1); translate: 0 -1px; }
+  .icon-button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .icon-button:hover:not(:disabled) svg { scale: 1.1; }
+  .icon-button[aria-label='Back']:hover svg, .tracker-home:hover svg { translate: -3px 0; }
+  .icon-button[aria-label='Close']:hover svg { rotate: 90deg; }
+  .pill:hover input:not(:checked) + span { background: var(--line); }
+  .switch:hover .switch-track { filter: brightness(1.12); }
+  .entry-step:hover:not(:disabled), .entry-evolve:hover { filter: brightness(1.2); }
+  .entry-step:hover:not(:disabled) { scale: 1.06; }
+
+  html:not(.carrying) .run-card:has(h2 a):hover { translate: 0 -3px; filter: brightness(1.06); }
+  html:not(.carrying) .run-card:has(h2 a):hover .thumbnail img { scale: 1.07; }
+  .run-card-button:hover span, .mon-box:hover span { scale: 1.12; }
+
+  .stop:is(a, button):hover, .mon-card:hover { translate: 0 -3px; filter: brightness(1.07); }
+  .stop:is(a, button):hover .stop-art > *, .mon-card:hover .art img, .match:hover .art img { scale: 1.1; rotate: -3deg; }
+  .team-row:hover, .match:hover, .game-pick:hover .game-row, .menu-choice:hover span, .picture-groups button:hover, .settings-link:hover { filter: brightness(1.1); }
+  .match:hover, .settings-link:hover { translate: 3px 0; }
+  .list-row:hover { translate: 4px 0; }
+  .rule-tile:hover, .style-pick:has(input:enabled):hover .style-card, .picture-grid button:hover { translate: 0 -2px; filter: brightness(1.08); }
+  .rule-tile:hover .rule-tile-art svg, .style-pick:has(input:enabled):hover .style-icon svg { scale: 1.12; rotate: -4deg; }
+  .picker-color:hover span, .picture-colors label:hover span { scale: 1.05; }
+  .picker-import:hover span { border-color: var(--text-muted); }
+  .settings-theme:hover span { scale: 1.02; }
+
+  .home-bell:hover svg { animation: ring 500ms var(--ease); transform-origin: 50% 10%; }
+  .home-profile:hover { scale: 1.06; }
+  .tracker-link:not([aria-current]):hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+}
+@keyframes ring { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 6deg; } }

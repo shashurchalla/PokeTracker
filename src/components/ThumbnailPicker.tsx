@@ -68,7 +68,7 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
           <Icon name="picture" /> {isPicture ? 'Pick another picture' : 'Import your own picture'}
         </span>
       </label>
-      <p className="muted">PNG or JPEG, up to 10 MB.</p>
+      <p className="muted">PNG or JPEG, up to 10 MB. It’s cut to fit, around its middle.</p>
       {isPicture && <p className="muted">Your own picture is picked.</p>}
       {problem && (
         <p className="warning" role="alert">

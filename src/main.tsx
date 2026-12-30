@@ -4,6 +4,7 @@ import './styles/fonts.css';
 import '../design/tokens.css';
 import './styles/base.css';
 import { App } from './App';
+import './styles/motion.css';
 import { ErrorCatcher } from './components/ErrorPage';
 import { FilesOut } from './components/FilesOut';
 import { store } from './data/store';

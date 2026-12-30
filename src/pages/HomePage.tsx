@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Button, ButtonLink } from '../components/Button';
 import { Field, SelectField } from '../components/Field';
 import { Icon } from '../components/icons';
@@ -10,6 +9,7 @@ import { RunMenu } from '../components/RunMenu';
 import { SearchTags } from '../components/SearchTags';
 import { Title } from '../components/Title';
 import { InvitesSheet } from '../components/Together';
+import { useCarry } from '../components/useCarry';
 import { useWhenBack } from '../data/useWhenBack';
 import { BringOver } from '../components/BringOver';
 import { hasServer, store } from '../data/store';
@@ -81,7 +81,11 @@ export function HomePage() {
   useEffect(() => store.watchInvites(invites.reload), [invites.reload]);
   useWhenBack(lookAgain, hasServer);
   const waiting = invites.data?.length ?? 0;
-  useEffect(() => setOrder(null), [data]);
+  // A card in the player's hand keeps its new place, even if the list loads again meanwhile.
+  const isHeld = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    if (!isHeld.current()) setOrder(null);
+  }, [data]);
 
   const sortBy = sort ?? data?.preferences.sort ?? 'recent';
   const all = data ? arrange(data.cards, sortBy) : [];
@@ -113,31 +117,8 @@ export function HomePage() {
     void saveOrder(next);
   };
 
-  const dragging = useRef<string[] | null>(null);
-  const drag = (event: ReactPointerEvent, id: string) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    (event.currentTarget as HTMLElement).focus();
-    dragging.current = ids;
-    const over = (e: PointerEvent) => {
-      const card = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-run]')?.dataset.run;
-      const now = dragging.current!;
-      if (!card || card === id) return;
-      const next = now.filter((x) => x !== id);
-      next.splice(now.indexOf(card), 0, id);
-      dragging.current = next;
-      setOrder(next);
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', over);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
-      if (dragging.current && dragging.current !== ids) void saveOrder(dragging.current);
-    };
-    window.addEventListener('pointermove', over);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
-  };
+  const carrying = useCarry(ids, setOrder, (next) => void saveOrder(next));
+  isHeld.current = carrying.isHeld;
 
   const changeSort = (next: SortBy) => {
     setSort(next);
@@ -233,7 +214,7 @@ export function HomePage() {
             </Button>
           </div>
         )}
-        <ul className="home-runs">
+        <ul className="home-runs" ref={carrying.list}>
           {shown.map(({ run, place, players }) => (
             <li key={run.id} data-run={run.id}>
               <RunCard
@@ -257,7 +238,7 @@ export function HomePage() {
                     type="button"
                     className="run-card-button run-card-handle"
                     aria-label={`Move ${run.name}. Drag, or use the up and down arrow keys.`}
-                    onPointerDown={(event) => drag(event, run.id)}
+                    onPointerDown={(event) => carrying.start(event, run.id)}
                     onKeyDown={(event) => {
                       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                       event.preventDefault();

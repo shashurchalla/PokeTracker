@@ -34,11 +34,21 @@ export async function readPicture(file: File): Promise<Blob> {
   return new Blob([bytes], { type: info.type });
 }
 
+/** Every thumbnail is this size, whatever was picked. The shape is that of the picture on a run's card. */
+export const THUMBNAIL = { width: 400, height: 500 };
+
+/** The largest part of a picture, around its middle, that has a thumbnail's shape. */
+export function cropOf(width: number, height: number): { x: number; y: number; width: number; height: number } {
+  const shape = THUMBNAIL.width / THUMBNAIL.height;
+  const cut = width / height > shape ? { width: height * shape, height } : { width, height: width / shape };
+  return { x: (width - cut.width) / 2, y: (height - cut.height) / 2, ...cut };
+}
+
 const draw = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
 
 /**
- * Redraws a picture as a new, small one, so nothing else that was in the file is kept.
+ * Cuts a picture to a thumbnail's shape and redraws it as a new, small one, so nothing else that was in the file is kept.
  * Throws an error written for players when it can't be used.
  */
 export async function importPicture(file: File): Promise<Blob> {
@@ -51,13 +61,13 @@ export async function importPicture(file: File): Promise<Blob> {
     });
     const { naturalWidth: width, naturalHeight: height } = image;
     if (!width || !height) throw new StoreError('invalid', DAMAGED);
-    const scale = Math.min(1, LIMITS.thumbnailSide / Math.max(width, height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
+    canvas.width = THUMBNAIL.width;
+    canvas.height = THUMBNAIL.height;
     const context = canvas.getContext('2d')!;
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const cut = cropOf(width, height);
+    context.drawImage(image, cut.x, cut.y, cut.width, cut.height, 0, 0, canvas.width, canvas.height);
     let picture = await draw(canvas, 'image/webp');
     // Safari can't write WebP and gives a PNG instead, which can be much larger.
     if (picture?.type !== 'image/webp') picture = await draw(canvas, 'image/jpeg');
