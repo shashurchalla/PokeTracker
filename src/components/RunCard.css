@@ -22,6 +22,8 @@
 .run-card-button span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--night); color: var(--on-red); }
 .run-card:has(.run-card-button) .run-card-text { padding-right: 52px; }
 .run-card-handle { top: auto; bottom: 6px; touch-action: none; cursor: grab; }
+/* Holding a card picks it up, so a long press shouldn't select its text or open the link's menu. */
+.can-carry { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* A run in the player's hand. It sits above the others, and swings from where it's held. */
 .carried { position: relative; z-index: 2; will-change: transform; }
 .carried .run-card { transition: scale var(--quick) var(--ease), box-shadow var(--quick) var(--ease); }

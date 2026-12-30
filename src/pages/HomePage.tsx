@@ -220,7 +220,14 @@ export function HomePage() {
         )}
         <ul className="home-runs" ref={carrying.list}>
           {shown.map(({ run, place, players, done }) => (
-            <li key={run.id} data-run={run.id}>
+            <li
+              key={run.id}
+              data-run={run.id}
+              className={canMove ? 'can-carry' : undefined}
+              onPointerDown={canMove ? (event) => carrying.press(event, run.id) : undefined}
+              // The browser's own way of dragging a link would get in the way.
+              onDragStart={canMove ? (event) => event.preventDefault() : undefined}
+            >
               <RunCard
                 name={run.name}
                 gameName={run.game_name}

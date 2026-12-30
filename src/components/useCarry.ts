@@ -20,7 +20,19 @@ interface Held {
   release: () => void;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 const EDGE = 90;
+/** A mouse picks a card up once it has moved this far. Any less is a click, which opens the run. */
+const NUDGE = 6;
+/** A finger has to rest this long first, because a swipe scrolls the page. */
+const HOLD_MS = 280;
+const SLIP = 10;
+/** However near the middle a card is held, it swings as fully as one held by its edge. */
+const reach = (x: number) => (x < 0 ? Math.min(-0.85, x) : Math.max(0.85, x));
 const moved = ({ x, y, angle }: Carried) => `translate(${x.at}px, ${y.at}px) rotate(${angle.at}deg)`;
 const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -32,6 +44,8 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
   const list = useRef<HTMLUListElement>(null);
   const held = useRef<Held | null>(null);
   const places = useRef(new Map<string, { x: number; y: number }>());
+  /** Stops waiting to see whether a press turns into a drag. */
+  const stopWaiting = useRef(() => {});
   const latest = useRef({ ids, onOrder, onDrop });
   latest.current = { ids, onOrder, onDrop };
 
@@ -75,18 +89,30 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
     h.card.style.transform = h.card.style.transformOrigin = '';
     held.current = null;
   }, []);
-  useEffect(() => putDown, [putDown]);
-
-  const start = useCallback(
-    (event: ReactPointerEvent, id: string) => {
-      if (event.button !== 0 || !event.isPrimary) return;
-      const card = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-run]');
-      if (!card || !list.current) return;
-      event.preventDefault();
+  useEffect(
+    () => () => {
+      stopWaiting.current();
       putDown();
-      (event.currentTarget as HTMLElement).focus();
+    },
+    [putDown],
+  );
+  // While a card is held, the finger moves it and not the page. Browsers only honor this when it was listening before the touch began.
+  useEffect(() => {
+    const ul = list.current;
+    const still = (e: TouchEvent) => {
+      if (held.current?.grip && e.cancelable) e.preventDefault();
+    };
+    ul?.addEventListener('touchmove', still, { passive: false });
+    return () => ul?.removeEventListener('touchmove', still);
+  }, []);
+
+  /** Picks a card up by the spot that was pressed. `now` is where the pointer has got to since. */
+  const pickUp = useCallback(
+    (card: HTMLElement, id: string, pointerId: number, pressed: Point, now: Point) => {
+      if (!list.current) return;
+      putDown();
       const box = card.getBoundingClientRect();
-      const hold = { x: event.clientX - box.left, y: event.clientY - box.top };
+      const hold = { x: pressed.x - box.left, y: pressed.y - box.top };
       const began = latest.current.ids;
 
       /** Where the card would have to be moved to for the held spot to sit under the pointer. */
@@ -128,13 +154,13 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
 
       const move = (e: PointerEvent) => {
         const h = held.current;
-        if (!h || e.pointerId !== event.pointerId) return;
+        if (!h || e.pointerId !== pointerId) return;
         h.pointer = { x: e.clientX, y: e.clientY };
         swap(h);
       };
       const stop = (e: PointerEvent) => {
         const h = held.current;
-        if (!h || e.pointerId !== event.pointerId) return;
+        if (!h || e.pointerId !== pointerId) return;
         h.release();
         h.grip = null;
         h.card.classList.remove('carried-held');
@@ -156,9 +182,8 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
         id,
         card,
         hold,
-        // It turns around the handle, but swings as fully as a card held by its edge.
-        grip: { x: Math.max(0.85, (hold.x / box.width) * 2 - 1), y: (hold.y / box.height) * 2 - 1 },
-        pointer: { x: event.clientX, y: event.clientY },
+        grip: { x: reach((hold.x / box.width) * 2 - 1), y: (hold.y / box.height) * 2 - 1 },
+        pointer: now,
         motion: still(),
         order: began,
         swapped: null,
@@ -166,9 +191,86 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
         frame: requestAnimationFrame(tick),
         release,
       };
+      swap(held.current);
     },
     [putDown],
   );
 
-  return { list, start, isHeld: () => held.current?.grip != null };
+  /** For the handle, which picks its card up at once. */
+  const start = useCallback(
+    (event: ReactPointerEvent, id: string) => {
+      const handle = event.currentTarget as HTMLElement;
+      const card = handle.closest<HTMLElement>('[data-run]');
+      if (event.button !== 0 || !event.isPrimary || !card) return;
+      event.preventDefault();
+      handle.focus();
+      const at = { x: event.clientX, y: event.clientY };
+      pickUp(card, id, event.pointerId, at, at);
+    },
+    [pickUp],
+  );
+
+  /** For the rest of the card, where a press could also be a click or the start of a scroll. */
+  const press = useCallback(
+    (event: ReactPointerEvent, id: string) => {
+      const card = event.currentTarget as HTMLElement;
+      if (event.button !== 0 || !event.isPrimary || (event.target as Element).closest('button')) return;
+      stopWaiting.current();
+      const { pointerId, pointerType } = event;
+      const pressed = { x: event.clientX, y: event.clientY };
+      const mouse = pointerType === 'mouse';
+      let timer = 0;
+
+      const wait = (e: PointerEvent) => {
+        if (e.pointerId !== pointerId) return;
+        const now = { x: e.clientX, y: e.clientY };
+        const far = Math.hypot(now.x - pressed.x, now.y - pressed.y);
+        if (mouse && far >= NUDGE) take(now);
+        else if (!mouse && far > SLIP) stopWaiting.current();
+      };
+      const end = (e: PointerEvent) => {
+        if (e.pointerId === pointerId) stopWaiting.current();
+      };
+      const take = (now: Point) => {
+        stopWaiting.current();
+        // Letting go would otherwise count as a click on the card, and a long press as asking for its menu.
+        const swallow = (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+        };
+        const done = (e: PointerEvent) => {
+          if (e.pointerId !== pointerId) return;
+          window.removeEventListener('pointerup', done);
+          window.removeEventListener('pointercancel', done);
+          const free = () => {
+            clearTimeout(soon);
+            window.removeEventListener('click', swallow, true);
+            window.removeEventListener('contextmenu', swallow, true);
+            window.removeEventListener('pointerdown', free, true);
+          };
+          const soon = setTimeout(free, 300);
+          window.addEventListener('pointerdown', free, true);
+        };
+        window.addEventListener('click', swallow, true);
+        window.addEventListener('contextmenu', swallow, true);
+        window.addEventListener('pointerup', done);
+        window.addEventListener('pointercancel', done);
+        pickUp(card, id, pointerId, pressed, now);
+      };
+      stopWaiting.current = () => {
+        clearTimeout(timer);
+        window.removeEventListener('pointermove', wait);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        stopWaiting.current = () => {};
+      };
+      window.addEventListener('pointermove', wait);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+      if (!mouse) timer = window.setTimeout(() => take(pressed), HOLD_MS);
+    },
+    [pickUp],
+  );
+
+  return { list, start, press, isHeld: () => held.current?.grip != null };
 }
