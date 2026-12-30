@@ -4,8 +4,8 @@
 .run-card-small { color: var(--text-muted); font-size: 14px; }
 .run-card h2 { font-size: 19px; line-height: 1.25; }
 .run-card h2 a { text-decoration: none; }
-/* The whole card opens the run. */
-.run-card h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-card); }
+/* The whole card opens the run, thumbnail included, so this lies over everything but the buttons. */
+.run-card h2 a::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: var(--r-card); }
 .run-card h2 a:focus-visible { outline: none; }
 .run-card h2 a:focus-visible::after { outline: 3px solid var(--gold); outline-offset: -4px; }
 .run-card-panel { position: relative; flex: none; width: var(--panel-width); }
