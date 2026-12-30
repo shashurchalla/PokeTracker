@@ -10,7 +10,7 @@ const headers = Object.fromEntries(vercel.headers.flatMap((h) => h.headers.map((
 // It never sees what players save.
 const worker = (cache: string, files: string[]) => `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(files)};
-const PICTURES = 'pictures';
+const PICTURES = 'pictures 2';
 const ANY = { ignoreVary: true };
 
 self.addEventListener('install', (event) => {

@@ -156,7 +156,8 @@ export function useCarry(ids: string[], onOrder: (ids: string[]) => void, onDrop
         id,
         card,
         hold,
-        grip: { x: (hold.x / box.width) * 2 - 1, y: (hold.y / box.height) * 2 - 1 },
+        // It turns around the handle, but swings as fully as a card held by its edge.
+        grip: { x: Math.max(0.85, (hold.x / box.width) * 2 - 1), y: (hold.y / box.height) * 2 - 1 },
         pointer: { x: event.clientX, y: event.clientY },
         motion: still(),
         order: began,

@@ -19,7 +19,7 @@ import { useLoad } from '../data/useLoad';
 import { loadGameOf } from '../game/games';
 import type { Game } from '../game/games';
 import { RUN_TAGS, searchRuns } from '../game/search';
-import { countBadges, plural, stopName } from '../game/progress';
+import { countBadges, plural, routeDone, stopName } from '../game/progress';
 import { Link } from '../router';
 import './HomePage.css';
 
@@ -38,6 +38,8 @@ const SORTS: { value: SortBy; label: string }[] = [
 
 interface Card extends RunSummary {
   place: string;
+  /** How far along the route it is, from 0 to 1. Missing when its game won't load. */
+  done?: number;
 }
 
 async function loadHome() {
@@ -47,9 +49,11 @@ async function loadHome() {
       // A game that won't load shouldn't hide the run, so it can still be renamed or deleted.
       const game: Game | null = await loadGameOf(summary.run).catch(() => null);
       if (!game) return { ...summary, place: "This run's game couldn't be loaded" };
-      const badges = plural(countBadges(game, new Set(summary.badges)), 'badge');
+      const beaten = new Set(summary.badges);
+      const badges = plural(countBadges(game, beaten), 'badge');
       const spot = summary.run.finished_at ? 'Champion' : summary.position ? stopName(game, summary.position.location_id) : 'Just started';
-      return { ...summary, place: `${spot}, ${badges}` };
+      const done = routeDone(game, summary.position?.location_id ?? null, beaten, summary.run.finished_at !== null);
+      return { ...summary, place: `${spot}, ${badges}`, done };
     }),
   );
   return { profile, preferences, cards };
@@ -215,7 +219,7 @@ export function HomePage() {
           </div>
         )}
         <ul className="home-runs" ref={carrying.list}>
-          {shown.map(({ run, place, players }) => (
+          {shown.map(({ run, place, players, done }) => (
             <li key={run.id} data-run={run.id}>
               <RunCard
                 name={run.name}
@@ -226,6 +230,7 @@ export function HomePage() {
                 finished={run.finished_at !== null}
                 players={players}
                 place={place}
+                done={done}
                 to={runAddress(run)}
               >
                 <button type="button" className="run-card-button" aria-label={`Options for ${run.name}`} onClick={() => setMenuFor(run.id)}>

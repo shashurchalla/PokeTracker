@@ -14,7 +14,7 @@
 
 /* Colors and shapes that change */
 .button, .icon-button, .pill span, .switch-track, .field input, .field select, .run-card-button span, .mon-box span, .entry-step, .entry-fact,
-.tracker-link, .tracker-home, .match, .game-row, .rule-tile, .style-card, .picker-color span, .picker-import span, .picture-grid button, .picture-groups button,
+.tracker-link, .tracker-home, .match, .game-row, .rule-tile, .style-card, .picker-color span, .picker-import span, .picture-grid button,
 .picture-colors span, .settings-theme span, .menu-choice span, .home-bell, .home-profile, .list-row, .settings-link, .player-pills a {
   transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease), box-shadow var(--quick) var(--ease),
     filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--quick) var(--ease);
@@ -30,7 +30,7 @@
 
 /* Pressing, on any device */
 .button:active:not(:disabled), .icon-button:active:not(:disabled), .pill:active span, .entry-step:active:not(:disabled), .run-card-button:active span, .mon-box:active span { scale: .95; }
-.stop:is(a, button):active, .match:active, .rule-tile:active, .picture-grid button:active, .picture-groups button:active { scale: .985; }
+.stop:is(a, button):active, .match:active, .rule-tile:active, .picture-grid button:active { scale: .985; }
 
 /* Hovering, only where there's something to hover with. A run being carried is left alone. */
 @media (hover: hover) and (pointer: fine) {
@@ -50,10 +50,10 @@
 
   .stop:is(a, button):hover, .mon-card:hover { translate: 0 -3px; filter: brightness(1.07); }
   .stop:is(a, button):hover .stop-art > *, .mon-card:hover .art img, .match:hover .art img { scale: 1.1; rotate: -3deg; }
-  .team-row:hover, .match:hover, .game-pick:hover .game-row, .menu-choice:hover span, .picture-groups button:hover, .settings-link:hover { filter: brightness(1.1); }
+  .team-row:hover, .match:hover, .game-pick:hover .game-row, .menu-choice:hover span, .settings-link:hover { filter: brightness(1.1); }
   .match:hover, .settings-link:hover { translate: 3px 0; }
   .list-row:hover { translate: 4px 0; }
-  .rule-tile:hover, .style-pick:has(input:enabled):hover .style-card, .picture-grid button:hover { translate: 0 -2px; filter: brightness(1.08); }
+  .rule-tile:hover, .style-pick:has(input:enabled):hover .style-card { translate: 0 -2px; filter: brightness(1.08); }
   .rule-tile:hover .rule-tile-art svg, .style-pick:has(input:enabled):hover .style-icon svg { scale: 1.12; rotate: -4deg; }
   .picker-color:hover span, .picture-colors label:hover span { scale: 1.05; }
   .picker-import:hover span { border-color: var(--text-muted); }

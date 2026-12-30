@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { store } from '../data/store';
 import type { Profile } from '../data/store';
-import { pictureOf, POKEMON } from '../game/pokemon';
+import { picturesOf, POKEMON } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
 import { lookOf } from '../game/looks';
 import type { Look } from '../game/looks';
@@ -46,13 +46,15 @@ export const TypeTags = ({ mon, small }: { mon: Pokemon | undefined; small?: boo
   ) : null;
 
 /** A Pokémon's picture, or its type's icon when there is no picture. */
-export function PokemonPicture({ mon, size, large }: { mon: Pokemon; size: number; large?: boolean }) {
+export function PokemonPicture({ mon, size }: { mon: Pokemon; size: number }) {
   const [missing, setMissing] = useState(false);
   if (!mon.hasPicture || missing) return <TypeIcon type={mon.types[0]!} size={Math.round(size * 0.62)} />;
   return (
     <img
       key={mon.no}
-      src={pictureOf(mon, large ? 'pokedex' : 'icons')}
+      // Some screens show it a little larger than asked, so leave room for that.
+      sizes={`${Math.round(size * 1.2)}px`}
+      {...picturesOf(mon)}
       width={size}
       height={size}
       alt=""
@@ -64,14 +66,17 @@ export function PokemonPicture({ mon, size, large }: { mon: Pokemon; size: numbe
   );
 }
 
+/** For `.on-color`, which shades a color a player picked. */
+export const onColor = (color: string) => ({ '--pick': color }) as CSSProperties;
+
 export function Avatar({ profile, size }: { profile: Pick<Profile, 'display_name' | 'avatar' | 'avatar_color'>; size: number }) {
   const mon = profile.avatar?.startsWith('pokemon-') ? POKEMON[Number(profile.avatar.slice(8)) - 1] : undefined;
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(profile.avatar_color.slice(i, i + 2), 16));
   const light = r * 0.299 + g * 0.587 + b * 0.114 > 140;
   return (
     <span
-      className={light ? 'avatar avatar-light' : 'avatar'}
-      style={{ background: profile.avatar_color, width: size, height: size, fontSize: size * 0.42 }}
+      className={light ? 'avatar on-color avatar-light' : 'avatar on-color'}
+      style={{ ...onColor(profile.avatar_color), width: size, height: size, fontSize: size * 0.42 }}
       aria-hidden="true"
     >
       {mon ? <PokemonPicture mon={mon} size={Math.round(size * 0.86)} /> : Array.from(profile.display_name.trim())[0]?.toUpperCase()}

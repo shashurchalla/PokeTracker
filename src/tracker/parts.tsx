@@ -1,6 +1,6 @@
 // Pieces shared by the tracker's screens.
 import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { Field, SelectField } from '../components/Field';
 import { Icon, ShapeIcon } from '../components/icons';
@@ -9,7 +9,7 @@ import { SearchTags } from '../components/SearchTags';
 import { Sheet } from '../components/Sheet';
 import { LIMITS, secondCatch, store } from '../data/store';
 import type { AttemptDetails, Encounter, NewRuleBreak } from '../data/store';
-import { findPokemon, nameOf, pokedexNo, POKEMON_TAGS, searchPokemon, stageOf } from '../game/pokemon';
+import { findPokemon, gapUnder, nameOf, pokedexNo, POKEMON_TAGS, searchPokemon, stageOf } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
 import { isAlive, isCatch, isLastBattle, stopName, leaderOf } from '../game/progress';
 import type { Gym } from '../game/progress';
@@ -31,11 +31,11 @@ export function Art({ mon, size, lost }: { mon: Pokemon | undefined; size: numbe
   );
 }
 
-/** The large picture at the top of an entry. */
+/** The large picture at the top of an entry. It stands out over the edge of the color behind it. */
 export function Hero({ mon, lost }: { mon: Pokemon | undefined; lost?: boolean }) {
   return (
-    <div className={lost ? 'hero hero-lost' : 'hero'} style={typeColors(lost ? undefined : mon?.types[0])} aria-hidden="true">
-      {mon ? <PokemonPicture mon={mon} size={190} large /> : <Icon name="plus" size={120} />}
+    <div className={lost ? 'hero hero-lost' : 'hero'} style={{ ...typeColors(lost ? undefined : mon?.types[0]), '--gap': `${mon ? gapUnder(mon) : 0}%` } as CSSProperties} aria-hidden="true">
+      {mon ? <PokemonPicture mon={mon} size={224} /> : <Icon name="plus" size={120} />}
     </div>
   );
 }

@@ -34,4 +34,15 @@ export function shownAt(encounters: readonly Encounter[], locationId: string): {
 
 export const beatenIn = (attempt: AttemptDetails) => new Set(attempt.badges.map((b) => b.gym_id));
 
+/**
+ * How far along the route a run is, from 0 to 1: the player's spot or the last gym they beat, whichever is further.
+ * Going back to an earlier place doesn't undo a gym.
+ */
+export function routeDone(game: Game, spot: string | null, beaten: ReadonlySet<string>, finished = false): number {
+  if (finished) return 1;
+  const at = game.stops.findIndex((s) => s.id === spot);
+  const gym = game.stops.reduce((last, s, i) => (s.kind === 'gym' && beaten.has(s.id) ? i : last), -1);
+  return game.stops.length === 0 ? 0 : Math.max(0, at, gym + 1) / game.stops.length;
+}
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${n === 0 ? 'no' : n} ${n === 1 ? one : many}`;

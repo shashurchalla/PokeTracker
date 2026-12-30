@@ -25,6 +25,12 @@
 
 .avatar { flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--on-red); font-weight: 600; line-height: 1; overflow: hidden; }
 .avatar-light { color: var(--ink); }
+/* Registered, so a change of color can fade everywhere it's used at once. */
+@property --pick { syntax: '<color>'; inherits: true; initial-value: transparent; }
+.on-color {
+  background-color: var(--pick);
+  background-image: radial-gradient(circle at 32% 20%, color-mix(in srgb, var(--pick), var(--on-red) 40%), var(--pick) 55%, color-mix(in srgb, var(--pick), var(--ink) 22%));
+}
 
 /* The picture fills the space it's given and is cut to fit. It never decides how large the card is. */
 .thumbnail { position: relative; display: block; background: var(--color); overflow: hidden; }

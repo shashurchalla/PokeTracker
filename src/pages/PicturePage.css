@@ -1,24 +1,34 @@
-.picture h2 { font-size: 19px; overflow-wrap: anywhere; }
-.picture-now { display: flex; align-items: center; gap: 16px; }
-.picture-now .muted { margin: 0; }
-.picture-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.picture-colors label { position: relative; }
+.picture { gap: 24px; }
+.picture-preview { align-items: center; text-align: center; background: none; padding: 0; }
+.picture-preview h2 { overflow-wrap: anywhere; }
+.picture-preview .avatar { transition: --pick 450ms var(--ease); }
+.picture-preview .avatar img { animation: picked 420ms var(--spring); }
+@keyframes picked { from { scale: .7; opacity: 0; } }
+.picture-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 360px; }
+.picture-colors label { position: relative; display: grid; place-items: center; aspect-ratio: 1; }
 .picture-colors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-.picture-colors span { display: grid; place-items: center; height: 46px; border: 2px solid var(--outline); border-radius: 14px; }
-.picture-colors input:checked + span, .picture-own-on span { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--gold); }
-.picture-colors input:focus-visible + span { outline: 3px solid var(--selected); outline-offset: 7px; }
+.picture-colors span { display: grid; place-items: center; width: 80%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 1px var(--outline); }
+.picture-colors input:checked + span, .picture-own-on span { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--gold); }
+.picture-colors input:focus-visible + span { outline: 3px solid var(--selected); outline-offset: 6px; }
 .picture-browse { display: grid; gap: 14px; align-content: start; }
-.picture-groups, .picture-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.picture-groups button { display: grid; width: 100%; min-height: 58px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--panel); color: inherit; text-align: left; cursor: pointer; }
-.picture-groups strong { font-weight: 600; }
-.picture-groups span { color: var(--text-muted); font-size: 14px; }
-.picture-head { display: flex; align-items: center; gap: 14px; }
-.picture-grid button { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 112px; padding: 8px 4px; border: 0; border-radius: var(--r-card); background: var(--panel); color: inherit; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
-.picture-grid button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--selected); }
+/* Every circle takes the color from here, so one fade changes them all together. */
+.picture-all { display: grid; gap: 14px; transition: --pick 450ms var(--ease); }
+/* Regions out of view aren't drawn. The padding leaves room for the ring around a pick. */
+.picture-region { content-visibility: auto; contain-intrinsic-height: auto 3200px; margin: 0 -8px; padding: 8px; }
+.picture-region h2 { margin-bottom: 12px; font-size: 19px; }
+.picture-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.picture-grid button { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; color: var(--ink); cursor: pointer; }
+.picture-grid img { width: 84%; height: 84%; transition: scale var(--calm) var(--ease); }
+.picture-grid button[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--gold); }
+.picture-grid button:focus-visible { outline: 3px solid var(--selected); outline-offset: 7px; }
+@media (hover: hover) and (pointer: fine) {
+  .picture-grid button:hover { scale: 1.05; }
+  .picture-grid button:hover img { scale: 1.1; }
+}
 @media (min-width: 900px) {
-  .picture { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .picture { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 48px; align-items: start; }
   .picture-preview { position: sticky; top: 24px; }
-  .picture-now { flex-direction: column; text-align: center; }
-  .picture-colors { grid-template-columns: repeat(4, 1fr); }
-  .picture-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .picture-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 18px; }
+  .picture-region { contain-intrinsic-height: auto 1600px; }
+  .picture-bar .button-row { width: 100%; max-width: 520px; margin: 0 auto; }
 }
