@@ -1,5 +1,5 @@
-.game-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding-right: 12px; border-radius: var(--r-card); background: var(--panel); overflow: hidden; }
-.game-row-color { flex: none; align-self: stretch; width: 56px; border-radius: var(--r-card); background: var(--color); }
+.game-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding-right: 12px; border-radius: var(--r-card); overflow: hidden; }
+.game-row-color { flex: none; align-self: stretch; width: 48px; border-right: 3px solid var(--ink); background: var(--color); }
 .game-row-text { flex: 1; min-width: 0; display: grid; padding: 8px 0; overflow-wrap: anywhere; }
 .game-row-text strong { font-weight: 600; }
 .game-row-text span { color: var(--text-muted); font-size: 14px; }
@@ -8,6 +8,5 @@
 .game-list > * { min-width: 0; }
 .game-pick { position: relative; display: block; }
 .game-pick input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.game-pick input:checked + .game-row { box-shadow: 0 0 0 3px var(--selected); }
 .game-pick input:focus-visible + .game-row { outline: 3px solid var(--gold); outline-offset: 4px; }
 @media (min-width: 900px) { .game-list { grid-template-columns: 1fr 1fr; } }

@@ -557,7 +557,7 @@ export function createOnlineStore(device: Store): Store {
       await call('delete_everything');
       await copies.clear();
       await deletePictures(who);
-      await device.updatePreferences({ theme: 'dark', sort: 'recent' });
+      await device.updatePreferences({ theme: 'space', sort: 'recent' });
     },
   };
 }

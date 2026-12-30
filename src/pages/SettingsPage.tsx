@@ -51,6 +51,12 @@ export function SettingsPage() {
   );
 }
 
+const MODES = [
+  { mode: 'space', name: 'Space Age', icon: 'sparkle' },
+  { mode: 'light', name: 'Light', icon: 'sun' },
+  { mode: 'dark', name: 'Dark', icon: 'moon' },
+] as const;
+
 function Settings({ profile, theme: saved, onChanged }: { profile: Profile; theme: Theme; onChanged: () => void }) {
   const [name, setName] = useState(profile.display_name);
   const [theme, setTheme] = useState(saved);
@@ -104,11 +110,11 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
       <section className="card">
         <h2 id="appearance">Appearance</h2>
         <div className="settings-themes" role="radiogroup" aria-labelledby="appearance">
-          {(['dark', 'light'] as const).map((t) => (
-            <label key={t} className={`settings-theme settings-${t}`}>
-              <input type="radio" name="theme" checked={theme === t} onChange={() => pickTheme(t)} />
+          {MODES.map(({ mode, name: label, icon }) => (
+            <label key={mode} className={`settings-theme settings-${mode}`}>
+              <input type="radio" name="theme" checked={theme === mode} onChange={() => pickTheme(mode)} />
               <span>
-                <Icon name={t === 'dark' ? 'moon' : 'sun'} /> {t === 'dark' ? 'Dark' : 'Light'}
+                <Icon name={icon} /> {label}
               </span>
             </label>
           ))}

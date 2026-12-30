@@ -1,5 +1,5 @@
 .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
-.totals div { padding: 12px 18px; border-radius: var(--r-card); background: var(--panel); }
+.totals div { padding: 12px 18px; border-radius: var(--r-card); }
 .totals dt { color: var(--text-muted); }
 .totals dd { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.2; }
 .stat-cards { display: grid; gap: 16px; }

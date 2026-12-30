@@ -54,7 +54,7 @@ const STILL = [
   '/apple-touch-icon.png',
   '/manifest.webmanifest',
   '/credits.txt',
-  ...['latin', 'latin-ext'].flatMap((set) => [400, 500, 600].map((weight) => `/fonts/poppins-${set}-${weight}-normal.woff2`)),
+  ...['michroma-latin', 'michroma-latin-ext', 'jost-latin', 'jost-latin-ext', 'jost-cyrillic'].map((font) => `/fonts/${font}.woff2`),
 ];
 
 const offline = (): Plugin => ({

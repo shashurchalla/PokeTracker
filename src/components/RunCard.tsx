@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PlayStyle, Run } from '../data/store';
-import { lookOf } from '../game/looks';
 import { Link } from '../router';
 import { ShapeIcon } from './icons';
-import { capital, lookColors } from './pieces';
+import { capital } from './pieces';
 import './RunCard.css';
 
 interface RunCardProps {
@@ -39,7 +38,7 @@ function RouteDone({ done, onPicture }: { done: number; onPicture: boolean }) {
 
 export function RunCard({ name, gameName, style, look, picture, finished, players = 1, place, done, to, children }: RunCardProps) {
   return (
-    <article className={finished ? 'run-card run-card-finished' : 'run-card'} style={lookColors(lookOf(look))}>
+    <article className={finished ? 'run-card run-card-finished' : 'run-card'}>
       <div className="run-card-text">
         <span className="run-card-small">{gameName}</span>
         <h2>{to ? <Link to={to}>{name}</Link> : name}</h2>

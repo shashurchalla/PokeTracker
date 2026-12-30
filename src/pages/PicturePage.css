@@ -1,5 +1,5 @@
 .picture { gap: 24px; }
-.picture-preview { align-items: center; text-align: center; background: none; padding: 0; }
+.picture-preview { align-items: center; text-align: center; }
 .picture-preview h2 { overflow-wrap: anywhere; }
 .picture-preview .avatar { transition: --pick 450ms var(--ease); }
 .picture-preview .avatar img { animation: picked 420ms var(--spring); }

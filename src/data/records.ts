@@ -138,7 +138,7 @@ export interface Invite {
 /** What players of the same run see of each other. */
 export type Player = Pick<Profile, 'id' | 'display_name' | 'avatar' | 'avatar_color'>;
 
-export type Theme = 'dark' | 'light';
+export type Theme = 'space' | 'light' | 'dark';
 export type SortBy = 'recent' | 'name' | 'own';
 
 /** How this device shows the app. */

@@ -4,26 +4,25 @@
 .done .stop-dot { background: var(--red-line); }
 .stop-line { position: absolute; left: -24px; top: 50%; width: 4px; height: calc(100% + var(--gap)); background: var(--line); }
 .stop-line-done { background: var(--red-line); }
-.stop { display: flex; min-width: 0; min-height: 92px; padding: 0; border: 0; border-radius: var(--r-card); background: var(--tint); color: inherit; font-weight: 400; text-align: left; text-decoration: none; }
+.stop { display: flex; min-width: 0; min-height: 92px; padding: 0; border-radius: var(--r-card); font-weight: 400; text-align: left; text-decoration: none; overflow: hidden; }
 button.stop, a.stop { cursor: pointer; }
 .stop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 10px 8px 10px 16px; overflow-wrap: anywhere; }
 .stop-place, .stop-info { color: var(--text-muted); font-size: 14px; }
 .stop-text strong { font-size: 18px; font-weight: 600; line-height: 1.2; }
 .stop-lost { text-decoration: line-through; }
 .stop-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.stop-art { flex: none; display: grid; place-items: center; width: 92px; border-radius: var(--r-card); background: var(--color); color: var(--on-red); overflow: hidden; }
+.stop-art { flex: none; display: grid; place-items: center; width: 92px; border-left: 3px solid var(--ink); background: var(--color); color: var(--on-red); overflow: hidden; }
 .stop-art .art { width: 100%; height: 100%; border-radius: 0; }
 .stop-open .stop-art, .stop-gone .stop-art { color: var(--text-muted); }
 
 .stop-open .stop-art, .stop-gone .stop-art { background: var(--raised); }
-.stop-gym .stop-art { background: var(--outline); }
+.stop-gym .stop-art { background: var(--ink); }
 .stop-beaten { background: var(--gold-tint); }
 .stop-beaten .stop-art { background: var(--gold-panel); }
 .stop-spot { box-shadow: 0 0 0 3px var(--gold); }
-.stop-picked { box-shadow: 0 0 0 3px var(--selected); }
 .route-together { --gap: 18px; padding-top: 12px; }
 .stop-tags { position: absolute; z-index: 2; top: -17px; left: 12px; right: 12px; display: flex; pointer-events: none; }
-.stop-you { flex: 0 1 auto; min-width: 34px; padding: 1px 14px; border: 3px solid var(--bg); border-radius: var(--r-pill); background: var(--tag); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 14px; font-weight: 600; }
+.stop-you { flex: 0 1 auto; min-width: 34px; padding: 0 9px 1px; border: 2px solid var(--ink); border-radius: 8px; background: var(--tag); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 14px; font-weight: 600; }
 .stop-you + .stop-you { margin-left: -8px; }
 
 .picked-name { font-size: 32px !important; overflow-wrap: anywhere; }
@@ -34,7 +33,7 @@ button.stop, a.stop { cursor: pointer; }
   .route li { grid-row: var(--row); grid-column: var(--column); }
   .stop-dot { display: none; }
   .stop { flex-direction: column-reverse; justify-content: flex-end; min-height: 208px; }
-  .stop-art { width: 100%; height: 104px; }
+  .stop-art { width: 100%; height: 104px; border-left: 0; border-bottom: 3px solid var(--ink); }
   .stop-text { flex: 1; justify-content: flex-start; padding: 14px; }
   .stop-line { top: 52px; left: 100%; width: calc(var(--across) - 8px); height: 6px; margin-left: 4px; }
   .stop-line-left { left: auto; right: 100%; margin: 0 4px 0 0; }

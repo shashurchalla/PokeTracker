@@ -2,15 +2,13 @@
 .together-add > :first-child { flex: 1; min-width: 0; }
 .together-add .button { flex: none; min-height: 50px; }
 .together-people, .together-invites { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.together-people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: 30px; background: var(--panel); }
-.sheet .together-people li, .together-invites li { background: var(--bg); }
+.together-people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: var(--r-card); }
 .together-people li > :nth-child(2) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .together-people strong { font-weight: 600; }
 .together-people small { color: var(--text-muted); font-size: 14px; }
 .together-invites li { display: grid; gap: 12px; padding: 14px; border-radius: var(--r-panel); overflow-wrap: anywhere; }
 .together-invites p { margin: 0; }
-.together-switch { padding: 6px 16px; border-radius: var(--r-panel); background: var(--panel); }
-.sheet .together-switch { background: var(--bg); }
+.together-switch { padding: 6px 16px; border-radius: var(--r-panel); }
 .together-pick { display: grid; gap: 10px; }
 .together-pick h3 { font-size: 16px; font-weight: 500; }
 .together-pick .pills { flex-wrap: wrap; }

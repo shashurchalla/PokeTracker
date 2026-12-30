@@ -53,3 +53,6 @@ export function searchGames(games: readonly GameInfo[], typed: string): GameInfo
   const q = text.toLowerCase();
   return games.filter((g) => fits(g, filters) && `${fullName(g)} ${g.region}`.toLowerCase().includes(q));
 }
+
+/** The region of a run's game. A custom game has none. */
+export const regionOfRun = (run: Pick<Run, 'game_id' | 'game_data'>): string | undefined => (run.game_data ? undefined : GAMES.find((g) => g.id === run.game_id)?.region);

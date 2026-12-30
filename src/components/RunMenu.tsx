@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { hasServer, LIMITS, store } from '../data/store';
 import type { Run } from '../data/store';
 import { useAction } from '../data/useAction';
+import { regionOfRun } from '../game/games';
 import { Link } from '../router';
 import { Button } from './Button';
 import { Field } from './Field';
@@ -104,7 +105,7 @@ export function RunMenu({ run, isCreator, players, onClose, onChanged, onDeleted
           </>
         }
       >
-        <ThumbnailPicker value={picked} onValue={setPicked} />
+        <ThumbnailPicker value={picked} onValue={setPicked} region={regionOfRun(run)} />
         {problem}
       </Sheet>
     );

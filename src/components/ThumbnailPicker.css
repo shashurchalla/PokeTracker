@@ -1,9 +1,11 @@
 .picker { display: grid; gap: 14px; }
-.picker-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.picker-color { position: relative; }
-.picker-color input, .picker-import input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.picker-color span { display: grid; place-items: center; height: 76px; border-radius: var(--r-card); background: var(--color); color: var(--ink); }
-.picker-color input:checked + span { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--selected); }
-.picker-color input:focus-visible + span, .picker-import input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 7px; }
-.picker-import { position: relative; }
-.picker-import span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border: 2px dashed var(--outline); border-radius: var(--r-card); font-weight: 500; }
+.picker-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.picker-place, .picker-import { position: relative; display: block; }
+.picker-place input, .picker-import input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picker-place .tube { aspect-ratio: 5 / 3; }
+.picker-place input:checked + .tube { outline: 5px solid var(--action); outline-offset: 2px; }
+.picker-place input:focus-visible + .tube { outline: 4px dashed var(--action); outline-offset: 4px; }
+.picker-check { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border: 3px solid var(--ink); border-radius: 8px; background: var(--amber); color: var(--ink); }
+.picker-import .button { width: 100%; }
+.picker-import input:focus-visible + .button { outline: 4px solid var(--amber); outline-offset: 3px; }
+@media (min-width: 900px) { .picker-places { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

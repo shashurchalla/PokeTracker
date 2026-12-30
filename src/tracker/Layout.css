@@ -12,19 +12,15 @@
 .tracker-top {
   margin: 0 calc(-1 * var(--side) - env(safe-area-inset-right)) 0 calc(-1 * var(--side) - env(safe-area-inset-left));
   padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 18px calc(16px + env(safe-area-inset-left));
-  background: var(--red);
-  color: var(--on-red);
-  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
 }
 .tracker-row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
-.tracker-back { margin-left: -10px; }
 .tracker-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tracker-title h1 { font-size: 24px; }
 .tracker-title p { margin: 0; font-size: 14px; }
-.tracker-pill { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; margin-top: 8px; padding: 6px 18px; border-radius: 22px; background: var(--night); }
+.tracker-pill { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; margin-top: 8px; padding: 4px 16px 8px; border-radius: 14px; }
 .tracker-pill strong { font-weight: 600; }
 .tracker-cap { white-space: nowrap; }
-.tracker-cap strong { color: var(--gold); font-size: 18px; }
+.tracker-cap strong { color: var(--gold-text); font-size: 18px; }
 .tracker-aside { display: contents; }
 .tracker-with-bar .tracker-nav { display: none; }
 .tracker-with-bar .tracker-body { padding-bottom: 0; }
@@ -37,8 +33,8 @@
   gap: 8px;
   margin: auto calc(-1 * var(--side) - env(safe-area-inset-right)) 0 calc(-1 * var(--side) - env(safe-area-inset-left));
   padding: 12px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-  border-radius: 22px 22px 0 0;
-  background: var(--panel);
+  border-width: 4px 0 0;
+  border-radius: 26px 26px 0 0;
 }
 .tracker-bar p { margin: 0; color: var(--text-soft); font-size: 14px; }
 
@@ -49,17 +45,17 @@
   right: 0;
   bottom: 0;
   display: flex;
-  padding: 6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
-  border-radius: 22px 22px 0 0;
-  background: var(--panel);
+  gap: 3px;
+  padding: 4px calc(4px + env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+  border-radius: 18px 18px 0 0;
+  background: var(--ink);
 }
 .tracker-nav a { text-decoration: none; }
-.tracker-link { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; border-radius: 16px; color: var(--text-muted); font-size: 13px; font-weight: 500; }
-.tracker-link[aria-current] { color: var(--red-text); font-weight: 600; }
+.tracker-link { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; border-radius: 11px; background: var(--key); box-shadow: 0 5px 0 var(--key-shade); color: var(--ink); font-size: 14px; font-weight: 600; }
+.tracker-link[aria-current] { translate: 0 4px; background: var(--amber); box-shadow: 0 1px 0 var(--key-shade); font-weight: 700; }
 .tracker-home, .tracker-link-more, .tracker-long { display: none; }
 .wide-only { display: none; }
 
-.tracker-gray .tracker-top { background: var(--null-header); }
 .tracker-gray .tracker-main > :not(.null-note), .tracker-gray .tracker-aside > :not(.tracker-bar) { filter: grayscale(1); opacity: .45; }
 
 @media (min-width: 900px) {
@@ -71,28 +67,27 @@
     display: flex;
     flex-direction: column;
     align-self: start;
-    gap: 4px;
+    gap: 9px;
     height: 100vh;
     height: 100dvh;
     padding: 20px 14px;
-    border-radius: 0 40px 40px 0;
-    background: var(--red);
+    border-radius: 0 34px 34px 0;
+    background: var(--ink);
     overflow-y: auto;
   }
   .tracker-home { display: flex; align-items: center; gap: 10px; min-height: 50px; margin-bottom: 14px; padding: 0 10px; color: var(--on-red); font-weight: 500; }
-  .tracker-link, .tracker-link-more { flex: none; display: flex; flex-direction: row; justify-content: flex-start; min-height: 46px; padding: 0 18px; border-radius: 23px; color: var(--on-red); font-size: 16px; }
-  .tracker-link[aria-current] { background: var(--night); color: var(--on-red); font-weight: 500; }
+  .tracker-link, .tracker-link-more { flex: none; display: flex; flex-direction: row; justify-content: flex-start; min-height: 46px; padding: 0 18px; font-size: 16px; }
   .tracker-link svg, .tracker-short { display: none; }
   .tracker-long { display: inline; }
   .tracker-body, .tracker-with-bar .tracker-body { gap: 22px; padding: 0 var(--side) 40px; }
-  .tracker-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 26px 0 0; background: none !important; color: var(--text); border-radius: 0; }
+  .tracker-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 26px 0 0; }
   .tracker-row { flex: 1; min-width: 320px; }
   .tracker-title h1 { font-size: 32px; }
   .tracker-title p { color: var(--text-muted); font-size: 16px; }
   .tracker-back-phone { display: none; }
-  .tracker-pill { gap: 24px; margin: 0; padding: 6px 24px; background: var(--panel); }
+  .tracker-pill { gap: 24px; margin: 0; padding: 4px 20px 8px; }
   .tracker-cap strong { color: var(--gold-text); font-size: 16px; }
-  .tracker-bar { margin: auto 0 0; border-radius: 22px; }
+  .tracker-bar { margin: auto 0 0; border-width: 4px; border-radius: 26px; }
 }
 @media (min-width: 1200px) {
   .wide-only { display: block; }
@@ -109,12 +104,14 @@
     height: 100vh;
     height: 100dvh;
     padding: 26px 22px 0;
-    border-radius: 40px 0 0 40px;
-    background: var(--panel);
+    border: var(--border);
+    border-right: 0;
+    border-radius: 34px 0 0 34px;
+    background: var(--cream);
     overflow-y: auto;
   }
   .tracker-aside::after { content: ''; flex: none; height: 8px; }
-  .tracker-aside .card { padding: 0; background: none; }
-  .tracker-aside .button-row .button { padding-inline: 12px; white-space: nowrap; }
-  .tracker-aside .tracker-bar { margin: auto 0 0; padding: 12px 0 14px; border-radius: 0; }
+  .tracker-aside .card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .tracker-aside .button-row .button { padding-inline: 8px; font-size: 13px; }
+  .tracker-aside .tracker-bar { margin: auto 0 0; padding: 12px 0 14px; border: 0; border-radius: 0; box-shadow: none; }
 }

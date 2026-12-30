@@ -25,7 +25,7 @@ export function CreditsPage() {
         </section>
         <section className="card">
           <h2>Typeface</h2>
-          <p>Poppins, under the SIL Open Font License.</p>
+          <p>Michroma and Jost, under the SIL Open Font License.</p>
         </section>
       </main>
     </div>

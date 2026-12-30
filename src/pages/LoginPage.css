@@ -1,10 +1,10 @@
 .login { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-.login-top { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: calc(34px + env(safe-area-inset-top)) 28px 30px; border-radius: 0 0 50% 50% / 0 0 60px 60px; background: var(--red); color: var(--on-red); }
+.login-top { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: calc(34px + env(safe-area-inset-top)) 28px 30px; color: var(--text); }
 .login-top h1 { font-size: 28px; }
 .login-top p { display: none; margin: 0; }
-.login-route { width: 250px; stroke: var(--on-red); stroke-width: 6; stroke-linecap: round; }
-.login-route circle { fill: var(--red); }
-.login-route .login-gym { fill: var(--on-red); stroke: none; }
+.login-route { width: 250px; stroke: var(--text); stroke-width: 6; stroke-linecap: round; }
+.login-route circle { fill: var(--room); }
+.login-route .login-gym { fill: var(--text); stroke: none; }
 .login-route .login-here { fill: var(--gold); }
 .login-main { flex: 1; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
 .login-main form { display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; }
@@ -17,7 +17,7 @@
 
 @media (min-width: 900px) {
   .login { flex-direction: row; }
-  .login-top { flex: 1; align-items: flex-start; justify-content: center; gap: 40px; padding: 56px; border-radius: 0 60px 60px 0; }
+  .login-top { flex: 1; align-items: flex-start; justify-content: center; gap: 40px; padding: 56px; }
   .login-top h1 { font-size: 52px; line-height: 1.1; }
   .login-top p { display: block; max-width: 560px; font-size: 19px; }
   .login-route { width: 100%; max-width: 420px; }

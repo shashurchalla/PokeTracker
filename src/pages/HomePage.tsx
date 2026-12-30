@@ -16,7 +16,7 @@ import { hasServer, store } from '../data/store';
 import type { PlayStyle, RunSummary, SortBy } from '../data/store';
 import { messageOf } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
-import { loadGameOf } from '../game/games';
+import { loadGameOf, regionOfRun } from '../game/games';
 import type { Game } from '../game/games';
 import { RUN_TAGS, searchRuns } from '../game/search';
 import { countBadges, plural, routeDone, stopName } from '../game/progress';
@@ -233,7 +233,7 @@ export function HomePage() {
                 gameName={run.game_name}
                 style={run.play_style}
                 look={run.thumbnail}
-                picture={<Thumbnail thumbnail={run.thumbnail} />}
+                picture={<Thumbnail thumbnail={run.thumbnail} region={regionOfRun(run)} />}
                 finished={run.finished_at !== null}
                 players={players}
                 place={place}

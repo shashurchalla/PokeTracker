@@ -7,7 +7,7 @@
 .wide-only.log-empty { display: none; }
 .null-note { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: 24px; pointer-events: none; }
 .null-note:empty { display: none; }
-.null-note > div { display: grid; justify-items: center; gap: 8px; max-width: 320px; padding: 22px; border: 2px solid var(--outline); border-radius: var(--r-panel); background: var(--panel); text-align: center; }
+.null-note > div { display: grid; justify-items: center; gap: 8px; max-width: 320px; padding: 22px; border-radius: var(--r-panel); text-align: center; }
 .null-note span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--raised); }
 .null-note p { margin: 0; }
 @media (min-width: 1200px) { .wide-only.log-empty { display: grid; } .null-note { right: 364px; left: 208px; } }

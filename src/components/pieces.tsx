@@ -5,7 +5,8 @@ import { store } from '../data/store';
 import type { Profile } from '../data/store';
 import { picturesOf, POKEMON } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
-import { lookOf } from '../game/looks';
+import { PlaceArt } from '../art/PlaceArt';
+import { placeOf } from '../game/looks';
 import type { Look } from '../game/looks';
 import type { Bar } from '../game/stats';
 import { Link } from '../router';
@@ -15,11 +16,11 @@ import type { PokemonType } from './icons';
 import { Title } from './Title';
 import './pieces.css';
 
-const vars = (color: string, tint: string) => ({ '--color': `var(${color})`, '--tint': `var(${tint})` }) as CSSProperties;
-/** The strong color and tint of a type, for the cards and panels inside. */
+const vars = (color: string) => ({ '--color': `var(${color})` }) as CSSProperties;
+/** The color of a type, for what's inside. */
 export const typeColors = (type: string | undefined): CSSProperties =>
-  isPokemonType(type) ? vars(`--type-${type}`, `--type-${type}-tint`) : vars('--lost', '--panel');
-export const lookColors = (look: Look): CSSProperties => vars(`--look-${look}`, `--look-${look}-tint`);
+  isPokemonType(type) ? vars(`--type-${type}`) : vars('--lost');
+export const lookColors = (look: Look): CSSProperties => vars(`--look-${look}`);
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -84,7 +85,7 @@ export function Avatar({ profile, size }: { profile: Pick<Profile, 'display_name
   );
 }
 
-/** Loads an imported thumbnail. Colors need no loading. */
+/** Loads an imported thumbnail. Places need no loading. */
 function useImported(thumbnail: string): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -98,7 +99,7 @@ function useImported(thumbnail: string): string | null {
         made = URL.createObjectURL(picture);
         setUrl(made);
       },
-      () => {}, // The card falls back to a plain color.
+      () => {}, // It falls back to a place.
     );
     return () => {
       current = false;
@@ -108,11 +109,12 @@ function useImported(thumbnail: string): string | null {
   return url;
 }
 
-export function Thumbnail({ thumbnail }: { thumbnail: string }) {
+/** What a run shows: the place its player picked, or their own picture. */
+export function Thumbnail({ thumbnail, region }: { thumbnail: string; region?: string }) {
   const url = useImported(thumbnail);
   return (
-    <span className="thumbnail" style={lookColors(lookOf(thumbnail))} aria-hidden="true">
-      {url && <img src={url} alt="" draggable={false} />}
+    <span className="thumbnail" aria-hidden="true">
+      {url ? <img src={url} alt="" draggable={false} /> : <PlaceArt place={placeOf(thumbnail, region)} />}
     </span>
   );
 }

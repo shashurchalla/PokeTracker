@@ -8,7 +8,7 @@ import type { IconName } from '../components/icons';
 import { capital, lookColors, TopBar } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
 import { choicesFor, RuleSwitches, toNewRules } from '../components/RuleSwitches';
-import { RunCard } from '../components/RunCard';
+import { Cartridge } from '../components/Cartridge';
 import { Switch } from '../components/Switch';
 import { VIEW_HINT } from '../components/Together';
 import { PickedPicture, saveThumbnail, ThumbnailPicker } from '../components/ThumbnailPicker';
@@ -61,7 +61,7 @@ export function NewRunPage() {
   const [game, setGame] = useState<GameInfo | null>(null);
   const [style, setStyle] = useState<PlayStyle>('nuzlocke');
   const [rules, setRules] = useState(() => choicesFor(startingRules('nuzlocke'), 'nuzlocke'));
-  const [picked, setPicked] = useState<PickedThumbnail>('color:green');
+  const [picked, setPicked] = useState<PickedThumbnail>('color:cave');
   const { busy, error, act } = useAction();
 
   const games = useMemo(() => [...(custom.data ?? []).map(customGameInfo), ...GAMES], [custom.data]);
@@ -108,13 +108,15 @@ export function NewRunPage() {
 
   const summary = (
     <>
-      <RunCard
-        name={name.trim() || 'Untitled run'}
-        gameName={game ? fullName(game) : 'No game picked yet'}
-        style={style}
-        look={typeof picked === 'string' ? picked : ''}
-        picture={<PickedPicture picked={picked} />}
-      />
+      <div className="new-run-cartridge">
+        <Cartridge
+          name={name.trim() || 'Untitled run'}
+          gameName={game ? fullName(game) : 'No game picked yet'}
+          style={style}
+          players={together ? 1 + codes.length : 1}
+          picture={<PickedPicture picked={picked} region={game?.region} />}
+        />
+      </div>
       <dl className="new-run-facts">
         {together && (
           <>

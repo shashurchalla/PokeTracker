@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { store, StoreError } from '../data/store';
 import { importPicture } from '../game/importPicture';
-import { LOOKS } from '../game/looks';
+import { PlaceArt } from '../art/PlaceArt';
+import { PICK_PLACES, placeOf } from '../game/looks';
 import { Icon } from './icons';
-import { capital, lookColors, Thumbnail } from './pieces';
+import { capital, Thumbnail } from './pieces';
 import './ThumbnailPicker.css';
 
 /** A saved thumbnail, or a picture that's saved once the player confirms. */
@@ -22,12 +23,20 @@ function NewPicture({ picture }: { picture: Blob }) {
   return <span className="thumbnail">{url && <img src={url} alt="" />}</span>;
 }
 
-export const PickedPicture = ({ picked }: { picked: PickedThumbnail }) =>
-  typeof picked === 'string' ? <Thumbnail thumbnail={picked} /> : <NewPicture picture={picked} />;
+export const PickedPicture = ({ picked, region }: { picked: PickedThumbnail; region?: string }) =>
+  typeof picked === 'string' ? <Thumbnail thumbnail={picked} region={region} /> : <NewPicture picture={picked} />;
 
-export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; onValue: (value: PickedThumbnail) => void }) {
+interface PickerProps {
+  value: PickedThumbnail;
+  onValue: (value: PickedThumbnail) => void;
+  /** The run's region, for runs that still have a plain color. */
+  region?: string;
+}
+
+export function ThumbnailPicker({ value, onValue, region }: PickerProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const isPicture = typeof value !== 'string' || value.startsWith('image:');
+  const shown = isPicture ? null : placeOf(value, region);
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
@@ -41,17 +50,18 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
 
   return (
     <div className="picker">
-      <div className="picker-colors" role="radiogroup" aria-label="Thumbnail color">
-        {LOOKS.map((look) => (
-          <label key={look} className="picker-color" style={lookColors(look)}>
-            <input
-              type="radio"
-              name="thumbnail"
-              aria-label={capital(look)}
-              checked={value === `color:${look}`}
-              onChange={() => onValue(`color:${look}`)}
-            />
-            <span>{value === `color:${look}` && <Icon name="check" size={30} />}</span>
+      <div className="picker-places" role="radiogroup" aria-label="Thumbnail">
+        {PICK_PLACES.map((place) => (
+          <label key={place} className="picker-place">
+            <input type="radio" name="thumbnail" aria-label={capital(place)} checked={shown === place} onChange={() => onValue(`color:${place}`)} />
+            <span className="tube">
+              <PlaceArt place={place} tinted />
+              {shown === place && (
+                <span className="picker-check">
+                  <Icon name="check" size={18} />
+                </span>
+              )}
+            </span>
           </label>
         ))}
       </div>
@@ -64,7 +74,7 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
             event.target.value = '';
           }}
         />
-        <span>
+        <span className="button">
           <Icon name="picture" /> {isPicture ? 'Pick another picture' : 'Import your own picture'}
         </span>
       </label>

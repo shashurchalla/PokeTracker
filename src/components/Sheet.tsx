@@ -19,6 +19,9 @@ function slideAway(sheet: HTMLDialogElement, scrollTop: number) {
   if (!('showPopover' in copy)) return;
   copy.append(...[...sheet.childNodes].map((node) => node.cloneNode(true)));
   for (const part of copy.querySelectorAll('[id], [name], [for]')) for (const name of ['id', 'name', 'for']) part.removeAttribute(name);
+  // A copied drawing starts empty.
+  const drawings = sheet.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((canvas, i) => drawings[i]!.width && canvas.getContext('2d')?.drawImage(drawings[i]!, 0, 0));
   copy.className = 'sheet sheet-leaving';
   copy.popover = 'manual';
   copy.inert = true;

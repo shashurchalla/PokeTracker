@@ -9,20 +9,20 @@
 
 .matches-box { display: grid; gap: 10px; }
 .matches { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.match { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: var(--r-card); background: var(--panel); color: inherit; text-align: left; cursor: pointer; }
-.match .art { width: 64px; height: 56px; }
+.match { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0; border-radius: var(--r-card); text-align: left; cursor: pointer; }
+.match { overflow: hidden; }
+.match .art { width: 64px; height: 56px; border-right: 3px solid var(--ink); border-radius: 0; }
 .match-text { display: grid; min-width: 0; padding-right: 10px; }
 .match-text strong { font-weight: 600; }
 .match-text small { color: var(--text-muted); font-size: 14px; }
-.sheet .match { background: var(--bg); }
 
-.picked { display: flex; min-height: 110px; border-radius: var(--r-card); background: var(--tint); overflow: hidden; }
+.picked { display: flex; min-height: 110px; border-radius: var(--r-card); overflow: hidden; }
 .picked > div { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 12px 18px; }
 .picked strong { font-size: 20px; font-weight: 600; }
 .picked > div > span { color: var(--text-muted); font-size: 14px; }
-.picked .art { width: 110px; }
+.picked .art { width: 110px; border-right: 3px solid var(--ink); border-radius: 0; }
 
-.dashed { display: grid; place-items: center; min-height: 120px; padding: 16px; border: 2px dashed var(--line); border-radius: var(--r-panel); color: var(--text-muted); text-align: center; }
+.dashed { display: grid; place-items: center; min-height: 120px; padding: 16px; border: 3px dashed var(--line); border-radius: var(--r-panel); color: var(--text-muted); text-align: center; }
 .finish { display: grid; place-items: center; padding: 10px; color: var(--gold-text); }
 .two-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
 

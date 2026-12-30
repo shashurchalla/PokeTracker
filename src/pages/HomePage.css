@@ -8,8 +8,8 @@
 .home-filters { display: flex; gap: 10px; }
 .home-pills { display: none; }
 .home-select { flex: 1; }
-.home-select select { height: 44px; border-color: transparent; background: var(--raised); color: var(--text); font-weight: 500; }
-.home-select .field-select::after { top: 15px; border-color: var(--text); }
+.home-select select { height: 44px; padding-bottom: 4px; border-width: 3px; border-radius: 14px; background: var(--key); box-shadow: inset 0 -5px 0 var(--cream-shade); color: var(--ink); font-weight: 600; }
+.home-select .field-select::after { top: 13px; border-color: var(--ink); }
 .home { overflow-x: clip; }
 .home-runs { position: relative; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 
@@ -18,7 +18,6 @@
   .home-top h1 { font-size: 36px; }
   .home-search { flex: 1; }
   .home-new-top { display: block; }
-  .home-new-top .button { background: var(--night); color: var(--on-red); }
   .home-new-bottom { display: none; }
   .home-filters { align-items: center; justify-content: space-between; }
   .home-pills { display: block; }

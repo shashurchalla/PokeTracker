@@ -1,5 +1,5 @@
 .search-tags { display: flex; gap: 8px; margin: 0 calc(-1 * var(--side)); padding: 3px var(--side); overflow-x: auto; scrollbar-width: none; outline: none; }
 .search-tags[hidden] { display: none; }
-.search-tags button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--outline); border-radius: var(--r-pill); background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.search-tags button { flex: none; min-height: 44px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 13px; background: var(--key); box-shadow: inset 0 -4px 0 var(--cream-shade); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .sheet .search-tags { margin: 0; padding: 3px; }
 @media (min-width: 900px) { .search-tags { flex-wrap: wrap; margin: 0; padding: 3px 0; } }

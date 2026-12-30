@@ -1,21 +1,34 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--room); }
 body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
-  background: var(--bg);
   color: var(--text);
-  font: 400 15px/1.4 var(--font);
+  font: 500 16px/1.35 var(--font);
   -webkit-font-smoothing: antialiased;
 }
+/* The room: rays of light behind everything outside a run. They scroll with the page, since a background that stays put makes phones redraw the whole screen. */
+body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 340px, var(--room-ray) 0 6deg, var(--room) 6deg 12deg);
+}
+/* A run covers it, so it isn't drawn there. */
+body:has(.tracker)::before { display: none; }
 button, input, select, textarea { font: inherit; }
-h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-
-@media (min-width: 900px) {
-  body { font-size: 16px; }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.28; -webkit-text-stroke: .4px currentColor; }
+strong { font-weight: 700; }
+:focus-visible { outline: 4px solid var(--amber); outline-offset: 3px; }
+h1:focus { outline: none; }
+a { color: inherit; }
+/* Corners are squarer than a circle where the browser can, and plainly round where it can't. */
+@supports (corner-shape: squircle) {
+  .card, .sheet, .button, .cartridge, .tube, .field-box > *, .switch-track, .pills, .bottom-bar { corner-shape: squircle; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-h1:focus { outline: none; }
-a { color: inherit; }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/fonts.css';
 import '../design/tokens.css';
 import './styles/base.css';
+import './styles/surfaces.css';
 import { App } from './App';
 import './styles/motion.css';
 import { ErrorCatcher } from './components/ErrorPage';

@@ -18,6 +18,7 @@ import type {
   Run,
   RunMember,
   RunRule,
+  Theme,
   Timestamp,
 } from './records';
 import type { Store } from './store';
@@ -44,7 +45,7 @@ interface Tables {
   positions: Position;
   thumbnails: SavedThumbnail;
   /** `moved` is set once the runs made here before there were accounts are in one, or the player said not to ask again. */
-  preferences: Preferences & { id: 'device'; moved?: 'yes' | 'no' };
+  preferences: { id: 'device'; theme: string; sort: Preferences['sort']; moved?: 'yes' | 'no' };
   /** What the server last said, so it can be read without a connection. */
   copies: { id: string; value: unknown };
 }
@@ -65,6 +66,10 @@ const KEYS: Record<TableName, { key: string | string[]; index?: string }> = {
   preferences: { key: 'id' },
   copies: { key: 'id' },
 };
+/** How each mode is written down. Before there were three, `dark` was the only other one and is now Space Age, so the new Dark has its own word. */
+const SAVED_THEMES: Record<Theme, string> = { space: 'space', light: 'light', dark: 'violet' };
+const themeFrom = (saved: unknown): Theme => (saved === SAVED_THEMES.dark ? 'dark' : saved === SAVED_THEMES.light ? 'light' : 'space');
+
 const ALL_TABLES = Object.keys(KEYS) as TableName[];
 const ATTEMPT_TABLES = ['encounters', 'deaths', 'badges', 'positions'] as const;
 
@@ -312,15 +317,15 @@ export function createLocalStore(): Store {
     getPreferences: () =>
       read(async (t) => {
         const saved = await t.get('preferences', 'device');
-        return { theme: saved?.theme ?? 'dark', sort: saved?.sort ?? 'recent' };
+        return { theme: themeFrom(saved?.theme), sort: saved?.sort ?? 'recent' };
       }),
 
     updatePreferences: (changes) =>
       write(async (t) => {
-        if (changes.theme !== undefined && changes.theme !== 'dark' && changes.theme !== 'light') throw invalid('Pick dark or light.');
+        if (changes.theme !== undefined && !(typeof changes.theme === 'string' && Object.hasOwn(SAVED_THEMES, changes.theme))) throw invalid('Pick Space Age, Light or Dark.');
         if (changes.sort !== undefined && !['recent', 'name', 'own'].includes(changes.sort)) throw invalid("That order isn't one of the choices.");
         const saved = await t.get('preferences', 'device');
-        await t.put('preferences', { theme: 'dark', sort: 'recent', ...saved, ...changes, id: 'device' });
+        await t.put('preferences', { sort: 'recent', ...saved, ...changes, theme: SAVED_THEMES[changes.theme ?? themeFrom(saved?.theme)], id: 'device' });
       }),
 
     listRuns: () =>
@@ -794,6 +799,6 @@ export const movedRuns = {
   set: (moved: 'yes' | 'no') =>
     write(async (t) => {
       const saved = await t.get('preferences', 'device');
-      await t.put('preferences', { theme: 'dark', sort: 'recent', ...saved, id: 'device', moved });
+      await t.put('preferences', { theme: SAVED_THEMES.space, sort: 'recent', ...saved, id: 'device', moved });
     }),
 };

@@ -3,7 +3,7 @@
 .attempts strong { font-weight: 600; }
 .attempt-note { color: var(--text-soft); overflow-wrap: anywhere; }
 .badge-bar { display: flex; gap: 5px; }
-.badge-bar span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+.badge-bar span { flex: 1; height: 12px; border: 2px solid var(--ink); border-radius: 5px; background: var(--ink-muted); }
 .badge-bar .on { background: var(--gold); }
 .attempt-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
 .attempt-facts dt { color: var(--text-muted); font-size: 14px; }

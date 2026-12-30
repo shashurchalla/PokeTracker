@@ -1,37 +1,51 @@
-/* PokéTracker design tokens. */
+/* PokéTracker design tokens. Space Age is the root. Light and Dark only change colors. */
 :root {
   color-scheme: dark;
-  --font: 'Poppins', system-ui, sans-serif;
 
-  /* surfaces */
-  --bg: #1A1D29;
-  --panel: #242836;
-  --raised: #363C50;        /* quiet buttons, unselected pills, tracks */
-  --lost: #4E546A;          /* lost, missed and turned-off art panels */
-  --line: #4A5069;          /* borders and the route ahead */
-  --line-soft: #363C50;
-  --outline: #6D7592;       /* outlined buttons */
+  /* the handheld and everything raised */
+  --red: #E0452C;  --red-lit: #F4735B;  --red-shade: #A82C18;
+  --cream: #F4EBD8;  --cream-lit: #FFFAF0;  --cream-shade: #CDBF9F;
+  --well: #E6DABD;  --well-shade: #C3B48E;
+  --key: #FFFAF0;  --key-shade: #A9997A;
+  --off: #D9CDB2;  --off-lit: #E8DEC8;  --off-shade: #BFB08D;
+  --ink: #201310;  --ink-muted: #66564A;
 
-  /* text */
-  --text: #F5F6FA;
-  --text-soft: #D6DAE6;
-  --text-muted: #C6CBDB;
-  --ink: #11131B;           /* text on any bright color */
-  --field: #FFFFFF;
-  --placeholder: #555B6E;   /* on white fields */
+  /* outside a run */
+  --room: #17787D;  --room-ray: #1D868B;  --room-shadow: #0D4F53;  --room-text: #FFFFFF;
+  /* inside a run */
+  --run: #052B2F;  --land: #0E4A43;  --grid: rgba(141, 255, 228, .09);
+  --tube: #03201F;  --tube-lit: #0B4642;  --tube-deep: #011312;  --tube-text: #DAFFF6;
+  --field: #03201F;
+  --glow: #8DFFE4;  --glow-dim: #8FD6C6;
+  --scan: rgba(0, 0, 0, .2);  --glass-edge: rgba(0, 0, 0, .62);  --glass-shine: rgba(255, 255, 255, .17);
+  --halo: 0 0 12px rgba(70, 255, 208, .55);
+  --fringe-red: rgba(255, 59, 42, .5);  --fringe-blue: rgba(47, 125, 255, .6);
+  --route: #FF7A55;  --paper: #FFF3D6;
 
-  /* brand and states */
-  --red: #C92A2E;           /* headers and the main button */
-  --red-line: #E8484C;      /* the route so far */
-  --red-text: #FF8A8D;      /* active tab, over the cap */
-  --gold: #FFC94A;          /* finished, level caps, notification dot, focus ring */
-  --gold-panel: #B98A2B;    /* a beaten gym on the map */
-  --gold-tint: #3A3428;
-  --good: #63BB5B;
+  /* one job each */
+  --amber: #FFBE4D;  --amber-lit: #FFE0A3;  --amber-shade: #D98A1B;   /* selected, now, you */
+  --action: #C7351D;  --action-lit: #EE7258;  --action-shade: #8F2413;  --on-action: #FFFFFF;
+  --alive: #8DFFE4;
+  --loss-text: #A82C18;      /* loss as lettering on cream */
+  --loss-on-run: #FF9A7D;   /* and on the dark inside a run */
+  --amber-text: #FFBE4D;     /* amber as lettering on glass */
+  --amber-on-cream: #8A4A00;
+
+  /* cartridges, by play style */
+  --normal: #17806F;  --normal-shade: #0E5A4E;
+  --nuzlocke: #C7351E;  --nuzlocke-shade: #8F2414;
+  --linklock: #1F63AB;  --linklock-shade: #15467B;
+  --custom: #7A4596;  --custom-shade: #55306A;
+  --pins: #FFCF6B;
+
+  /* drawn places */
+  --line-amber: #FFBE4D;
+  --place-cave: #8DFFE4;  --place-volcano: #FF8F7A;  --place-dome: #9DB8FF;  --place-peak: #86DCFF;  --place-town: #FFD9A0;
+  --place-forest: #B4EC7C;  --place-tower: #D9A8FF;  --place-city: #D3DADE;  --place-harbour: #FFB199;  --place-trophy: #8DFFE4;
 
   /* players, by the order they joined. Tag is for name tags, chart is for graph bars. */
-  --player-1-tag: #FFC94A;  --player-1-chart: #C99410;
-  --player-2-tag: #F59AC0;  --player-2-chart: #D55181;
+  --player-1-tag: #FFBE4D;  --player-1-chart: #C99410;
+  --player-2-tag: #FF9FBD;  --player-2-chart: #D55181;
   --player-3-tag: #7FD0FF;  --player-3-chart: #3E95DB;
   --player-4-tag: #8FE0A8;  --player-4-chart: #3FA564;
   --player-5-tag: #CDB2F7;  --player-5-chart: #8C62D6;
@@ -41,109 +55,104 @@
   --player-9-tag: #F5A3A3;  --player-9-chart: #CF5858;
   --player-10-tag: #C5CBDD;  --player-10-chart: #7C849C;
 
-  /* on red headers and other strong colors, the same in dark and light */
-  --on-red: #F5F6FA;
-  --night: #1A1D29;
-  --header-track: #A01B20;
-  --gold-text: #FFC94A;     /* gold as lettering on a panel */
-  --selected: #F5F6FA;  --selected-ink: #11131B;
-  --field-line: transparent;
-  --field-off: #6B7080;
-  --shade: rgba(5, 7, 14, .66);
-  --bar: #3E95DB;
-  --null-header: #4A4A4A;
-  --league: #BE93DC;
-
   /* rule kinds */
   --kind-catching: #63BB5B;  --kind-battling: #F0787C;  --kind-own: #6DBAD6;  --kind-linking: #7DA2EA;
 
-  /* thumbnails: strong color, and tint for the card behind */
-  --look-green: #4DB88A;  --look-green-tint: #243A38;
-  --look-red: #F0787C;  --look-red-tint: #42303A;
-  --look-blue: #9DB2DE;  --look-blue-tint: #303A50;
-  --look-sky: #6DBAD6;  --look-sky-tint: #26394A;
-  --look-sand: #DDAA6C;  --look-sand-tint: #413830;
-  --look-leaf: #8DBB55;  --look-leaf-tint: #303D2E;
-  --look-purple: #BE93DC;  --look-purple-tint: #383049;
-  --look-gray: #A6ADBF;  --look-gray-tint: #343845;
+  /* regions */
+  --look-green: #4DB88A;  --look-red: #F0787C;  --look-blue: #9DB2DE;  --look-sky: #6DBAD6;  --look-sand: #DDAA6C;  --look-leaf: #8DBB55;  --look-purple: #BE93DC;  --look-gray: #A6ADBF;
 
-  /* motion */
-  --quick: 150ms;
-  --calm: 240ms;
-  --ease: cubic-bezier(.2, .8, .3, 1);
-  --spring: cubic-bezier(.3, 1.5, .5, 1);
+  /* Pokémon types */
+  --type-normal: #9199A1;
+  --type-fire: #F0803C;
+  --type-water: #5090D6;
+  --type-grass: #55A84D;
+  --type-electric: #E3BC3A;
+  --type-ice: #73CEC0;
+  --type-fighting: #E0607F;
+  --type-poison: #BC84D6;
+  --type-ground: #D97746;
+  --type-flying: #8FA8DD;
+  --type-psychic: #F97176;
+  --type-bug: #90C12C;
+  --type-rock: #C7B78B;
+  --type-ghost: #8C86D6;
+  --type-dragon: #6B9BE8;
+  --type-dark: #8B8EA3;
+  --type-steel: #6FA3B8;
+  --type-fairy: #EC8FE6;
+  --league: #BE93DC;
+
+  /* names used by every screen. styles/surfaces.css changes them on cream and on glass. */
+  --bg: var(--room);  --panel: var(--cream);  --raised: var(--key);  --lost: var(--off);
+  --text: var(--room-text);  --text-soft: var(--room-text);  --text-muted: var(--room-text);
+  --line: var(--room-shadow);  --line-soft: var(--room-shadow);  --outline: var(--ink);
+  --placeholder: var(--glow-dim);
+  --red-line: var(--route);  --red-text: var(--room-text);
+  --gold: var(--amber);  --gold-panel: var(--amber);  --gold-tint: var(--well);  --gold-text: var(--room-text);
+  --good: var(--alive);  --night: var(--ink);  --on-red: var(--on-action);
+  --selected: var(--amber);  --selected-ink: var(--ink);
+  --field-line: var(--ink);  --field-off: var(--off);
+  --bar: var(--amber);  --null-header: var(--ink);
+  --shade: rgba(1, 14, 15, .74);
+  --tint: var(--key);  --drop: var(--room-shadow);
+
+  /* lettering */
+  --font: Jost, Futura, 'Century Gothic', system-ui, sans-serif;
+  --display: Michroma, 'Eurostile Extended', Jost, system-ui, sans-serif;
 
   /* corners */
-  --r-card: 16px;
-  --r-panel: 20px;
-  --r-sheet: 28px;
-  --r-pill: 999px;
+  --r-icon: 16px;  --r-button: 20px;  --r-card: 20px;  --r-panel: 34px;  --r-sheet: 36px;  --r-pill: 16px;
+  --border: 4px solid var(--ink);
 
-  /* Pokémon types: strong color for tags and art panels, tint for the card behind */
-  --type-normal: #9199A1;  --type-normal-tint: #30343F;
-  --type-fire: #F0803C;  --type-fire-tint: #45342D;
-  --type-water: #5090D6;  --type-water-tint: #26364D;
-  --type-grass: #55A84D;  --type-grass-tint: #2A3C30;
-  --type-electric: #E3BC3A;  --type-electric-tint: #403928;
-  --type-ice: #73CEC0;  --type-ice-tint: #2B3F42;
-  --type-fighting: #E0607F;  --type-fighting-tint: #42303C;
-  --type-poison: #BC84D6;  --type-poison-tint: #3A3049;
-  --type-ground: #D97746;  --type-ground-tint: #43332D;
-  --type-flying: #8FA8DD;  --type-flying-tint: #2F384D;
-  --type-psychic: #F97176;  --type-psychic-tint: #42303A;
-  --type-bug: #90C12C;  --type-bug-tint: #303D2A;
-  --type-rock: #C7B78B;  --type-rock-tint: #3C3930;
-  --type-ghost: #8C86D6;  --type-ghost-tint: #2F2F49;
-  --type-dragon: #6B9BE8;  --type-dragon-tint: #2A374E;
-  --type-dark: #8B8EA3;  --type-dark-tint: #2E313F;
-  --type-steel: #6FA3B8;  --type-steel-tint: #2B3A46;
-  --type-fairy: #EC8FE6;  --type-fairy-tint: #433349;
+  /* motion */
+  --quick: 90ms;
+  --calm: 260ms;
+  --switch: 320ms;
+  --panel-in: 450ms;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --leave: cubic-bezier(.6, 0, .9, .4);
+  --travel: cubic-bezier(.65, 0, .35, 1);
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #EEF0F6;
-  --panel: #FFFFFF;
-  --raised: #DADEE9;
-  --lost: #A9AFC0;
-  --line: #B4BACB;
-  --line-soft: #DADEE9;
-  --outline: #737B95;
-  --text: #1A1D29;
-  --text-soft: #3A4053;
-  --text-muted: #525970;
-  --red-line: #D8363A;
-  --red-text: #B3161B;
-  --gold-text: #7A5600;
-  --gold-tint: #FBEFD0;
-  --selected: #1A1D29;  --selected-ink: #F5F6FA;
-  --field-line: #8A91A6;
-  --field-off: #C9CDD8;
-  --shade: rgba(26, 29, 41, .5);
-  --type-normal-tint: color-mix(in srgb, var(--type-normal) 24%, #FFFFFF);
-  --type-fire-tint: color-mix(in srgb, var(--type-fire) 24%, #FFFFFF);
-  --type-water-tint: color-mix(in srgb, var(--type-water) 24%, #FFFFFF);
-  --type-grass-tint: color-mix(in srgb, var(--type-grass) 24%, #FFFFFF);
-  --type-electric-tint: color-mix(in srgb, var(--type-electric) 24%, #FFFFFF);
-  --type-ice-tint: color-mix(in srgb, var(--type-ice) 24%, #FFFFFF);
-  --type-fighting-tint: color-mix(in srgb, var(--type-fighting) 24%, #FFFFFF);
-  --type-poison-tint: color-mix(in srgb, var(--type-poison) 24%, #FFFFFF);
-  --type-ground-tint: color-mix(in srgb, var(--type-ground) 24%, #FFFFFF);
-  --type-flying-tint: color-mix(in srgb, var(--type-flying) 24%, #FFFFFF);
-  --type-psychic-tint: color-mix(in srgb, var(--type-psychic) 24%, #FFFFFF);
-  --type-bug-tint: color-mix(in srgb, var(--type-bug) 24%, #FFFFFF);
-  --type-rock-tint: color-mix(in srgb, var(--type-rock) 24%, #FFFFFF);
-  --type-ghost-tint: color-mix(in srgb, var(--type-ghost) 24%, #FFFFFF);
-  --type-dragon-tint: color-mix(in srgb, var(--type-dragon) 24%, #FFFFFF);
-  --type-dark-tint: color-mix(in srgb, var(--type-dark) 24%, #FFFFFF);
-  --type-steel-tint: color-mix(in srgb, var(--type-steel) 24%, #FFFFFF);
-  --type-fairy-tint: color-mix(in srgb, var(--type-fairy) 24%, #FFFFFF);
-  --look-green-tint: color-mix(in srgb, var(--look-green) 26%, #FFFFFF);
-  --look-red-tint: color-mix(in srgb, var(--look-red) 26%, #FFFFFF);
-  --look-blue-tint: color-mix(in srgb, var(--look-blue) 26%, #FFFFFF);
-  --look-sky-tint: color-mix(in srgb, var(--look-sky) 26%, #FFFFFF);
-  --look-sand-tint: color-mix(in srgb, var(--look-sand) 26%, #FFFFFF);
-  --look-leaf-tint: color-mix(in srgb, var(--look-leaf) 26%, #FFFFFF);
-  --look-purple-tint: color-mix(in srgb, var(--look-purple) 26%, #FFFFFF);
-  --look-gray-tint: color-mix(in srgb, var(--look-gray) 26%, #FFFFFF);
+  --cream: #FFFDF6;  --cream-lit: #FFFFFF;  --cream-shade: #DDD2B8;
+  --well: #F2EBDA;  --well-shade: #DCCFB2;
+  --key: #FFFFFF;  --key-shade: #CFC2A2;
+  --room: #C4E6DD;  --room-ray: #D0ECE4;  --room-shadow: #7FB3A7;  --room-text: #201310;
+  --run: #D9EEE8;  --land: #F8F1DA;  --grid: rgba(11, 90, 82, .12);
+  --tube: #D2E6D8;  --tube-lit: #F1F8EC;  --tube-deep: #B4CFC2;  --tube-text: #07332F;
+  --field: #EAF5EE;
+  --glow: #0B5A52;  --glow-dim: #3F6B64;
+  --scan: rgba(11, 90, 82, .07);  --glass-edge: rgba(11, 70, 63, .3);  --glass-shine: rgba(255, 255, 255, .25);
+  --halo: 0 0 0 transparent;
+  --route: #E2401F;  --paper: #201310;
+  --alive: #8EE3CC;
+  --amber-text: #9A4A00;  --loss-on-run: #A82C18;
+  --line-amber: #C65A00;
+  --place-cave: #0B5A52;  --place-volcano: #B3402A;  --place-dome: #3A57AD;  --place-peak: #1C7399;  --place-town: #96640F;
+  --place-forest: #4C7D17;  --place-tower: #7A3FA8;  --place-city: #56626A;  --place-harbour: #B04A30;  --place-trophy: #0B5A52;
+  --shade: rgba(16, 52, 48, .62);
+}
+
+:root[data-theme='dark'] {
+  --red: #8D5BE0;  --red-lit: #B791F5;  --red-shade: #6335B0;
+  --cream: #EFE8FB;  --cream-lit: #FDFBFF;  --cream-shade: #C7B8E6;
+  --well: #DFD3F3;  --well-shade: #B9A7DD;
+  --key: #FDFBFF;  --key-shade: #9985C2;
+  --off: #D3C8E6;  --off-lit: #E6DEF4;  --off-shade: #B7A9D4;
+  --ink: #1A0D2E;  --ink-muted: #5B4A7A;
+  --room: #43278A;  --room-ray: #4D2F9B;  --room-shadow: #24124F;
+  --run: #1F0F42;  --land: #3A2076;  --grid: rgba(220, 184, 255, .09);
+  --tube: #180B33;  --tube-lit: #3D2080;  --tube-deep: #0D051F;  --tube-text: #F8EFFF;
+  --field: #180B33;
+  --glow: #DCB8FF;  --glow-dim: #BDA3E6;
+  --halo: 0 0 12px rgba(196, 120, 255, .6);
+  --paper: #F8ECFF;
+  --action: #C2216F;  --action-lit: #EE72AB;  --action-shade: #4F2496;
+  --alive: #DCB8FF;
+  --loss-text: #A3195B;
+  --place-cave: #DCB8FF;  --place-trophy: #DCB8FF;
+  --shade: rgba(13, 5, 31, .76);
 }
