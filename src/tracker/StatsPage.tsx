@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarList } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
 import { soloStats } from '../game/stats';
+import { GroupStatsPage } from './GroupStatsPage';
 import { Layout } from './Layout';
 import { useRun } from './RunContext';
 import './StatsPage.css';
@@ -12,7 +13,13 @@ const RANGES = [
 ] as const;
 
 export function StatsPage() {
-  const { game, attempts, open } = useRun();
+  const { together, run } = useRun();
+  // A linklock is still about links while its friends haven't joined yet, or after they left.
+  return together || run.play_style === 'linklock' ? <GroupStatsPage /> : <SoloStatsPage />;
+}
+
+function SoloStatsPage() {
+  const { game, attempts, open, me } = useRun();
   const [range, setRange] = useState<'all' | 'this'>('all');
   const stats = soloStats(game, range === 'all' ? attempts : [open]);
   const totals = [
@@ -40,7 +47,7 @@ export function StatsPage() {
           </section>
         )}
         <section className="card">
-          <h2>Where you lose Pokémon</h2>
+          <h2>{me === null ? 'Where Pokémon are lost' : 'Where you lose Pokémon'}</h2>
           <BarList bars={stats.lostByLocation} empty="Nobody has been lost." />
         </section>
       </div>

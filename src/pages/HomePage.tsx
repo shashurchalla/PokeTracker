@@ -9,7 +9,10 @@ import { RunCard, runAddress } from '../components/RunCard';
 import { RunMenu } from '../components/RunMenu';
 import { SearchTags } from '../components/SearchTags';
 import { Title } from '../components/Title';
-import { store } from '../data/store';
+import { InvitesSheet } from '../components/Together';
+import { useWhenBack } from '../data/useWhenBack';
+import { BringOver } from '../components/BringOver';
+import { hasServer, store } from '../data/store';
 import type { PlayStyle, RunSummary, SortBy } from '../data/store';
 import { messageOf } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
@@ -24,6 +27,7 @@ const STYLES: { value: PlayStyle | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'normal', label: 'Normal' },
   { value: 'nuzlocke', label: 'Nuzlocke' },
+  ...(hasServer ? [{ value: 'linklock', label: 'Linklock' } as const] : []),
   { value: 'custom', label: 'Custom' },
 ];
 const SORTS: { value: SortBy; label: string }[] = [
@@ -68,6 +72,15 @@ export function HomePage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const data = home.data;
+  const invites = useLoad(useCallback(() => store.listInvites(), []));
+  const [reading, setReading] = useState(false);
+  const lookAgain = useCallback(() => {
+    home.reload();
+    invites.reload();
+  }, [home.reload, invites.reload]);
+  useEffect(() => store.watchInvites(invites.reload), [invites.reload]);
+  useWhenBack(lookAgain, hasServer);
+  const waiting = invites.data?.length ?? 0;
   useEffect(() => setOrder(null), [data]);
 
   const sortBy = sort ?? data?.preferences.sort ?? 'recent';
@@ -80,7 +93,7 @@ export function HomePage() {
   const saveOrder = useCallback(
     async (ids: string[]) => {
       try {
-        await Promise.all(ids.map((id, i) => store.setSortOrder(id, i + 1)));
+        await store.setRunOrder(ids);
       } catch (error) {
         setProblem(messageOf(error));
       }
@@ -153,6 +166,20 @@ export function HomePage() {
             Start a new game
           </ButtonLink>
         </div>
+        {hasServer && (
+          <button
+            type="button"
+            className="home-bell"
+            aria-label={waiting === 0 ? 'Notifications' : `Notifications, ${plural(waiting, 'invite')} waiting`}
+            onClick={() => {
+              invites.reload();
+              setReading(true);
+            }}
+          >
+            <Icon name="bell" size={24} />
+            {waiting > 0 && <span className="home-dot" />}
+          </button>
+        )}
         <Link to="/settings" className="home-profile" aria-label="Settings">
           {data ? <Avatar profile={data.profile} size={44} /> : <Icon name="sliders" size={26} />}
         </Link>
@@ -183,12 +210,13 @@ export function HomePage() {
             <Icon name="alert" /> {problem}
           </p>
         )}
+        {hasServer && <BringOver onDone={home.reload} />}
         {!data && home.status === 'waiting' && <Waiting what="your games" />}
         {home.status === 'failed' && <Failed title="Your games didn't load" message={home.message} onRetry={home.retry} />}
         {data && data.cards.length === 0 && (
           <div className="note">
             <h2>No games yet</h2>
-            <p>Start your first run and it will show up here. Everything is saved on this device.</p>
+            <p>Start your first run and it will show up here. {hasServer ? 'Everything is saved in your account.' : 'Everything is saved on this device.'}</p>
           </div>
         )}
         {data && data.cards.length > 0 && shown.length === 0 && (
@@ -206,7 +234,7 @@ export function HomePage() {
           </div>
         )}
         <ul className="home-runs">
-          {shown.map(({ run, place }) => (
+          {shown.map(({ run, place, players }) => (
             <li key={run.id} data-run={run.id}>
               <RunCard
                 name={run.name}
@@ -215,6 +243,7 @@ export function HomePage() {
                 look={run.thumbnail}
                 picture={<Thumbnail thumbnail={run.thumbnail} />}
                 finished={run.finished_at !== null}
+                players={players}
                 place={place}
                 to={runAddress(run)}
               >
@@ -251,9 +280,21 @@ export function HomePage() {
       <div className="bottom-bar home-new-bottom">
         <ButtonLink to="/new">Start a new game</ButtonLink>
       </div>
+      {reading && (
+        <InvitesSheet
+          invites={invites.data ?? []}
+          onClose={() => setReading(false)}
+          onAnswered={(joined) => {
+            lookAgain();
+            if (joined && waiting <= 1) setReading(false);
+          }}
+        />
+      )}
       {menuCard && (
         <RunMenu
           run={menuCard.run}
+          isCreator={menuCard.run.creator_id === menuCard.member.user_id}
+          players={menuCard.players}
           onClose={() => setMenuFor(null)}
           onChanged={home.reload}
           onDeleted={home.reload}

@@ -4,24 +4,57 @@ import { ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Failed, Waiting } from '../components/pieces';
 import { store } from '../data/store';
-import type { AttemptDetails, Run, RunRule } from '../data/store';
+import type { AttemptDetails, Player, Run, RunDetails, RunRule } from '../data/store';
 import { messageOf } from '../data/useAction';
+import { useWhenBack } from '../data/useWhenBack';
 import { loadGameOf } from '../game/games';
 import type { Game } from '../game/games';
 import { beatenIn, nextGym } from '../game/progress';
 import type { Gym } from '../game/progress';
 
+/** A run the player is in, or one opened from its view link. */
+export type Source = { run: string } | { token: string };
+
 interface RunData {
-  run: Run;
-  rules: RunRule[];
-  /** Oldest first. */
+  details: RunDetails;
+  /** Everyone's, oldest first. */
   attempts: AttemptDetails[];
-  /** The attempt being played. */
-  open: AttemptDetails;
   game: Game;
 }
 
-interface RunValue extends RunData {
+interface RunValue {
+  run: Run;
+  rules: RunRule[];
+  game: Game;
+  /** Oldest first, with only what belongs to the player being looked at. */
+  attempts: AttemptDetails[];
+  /** The attempt being played, for the player being looked at. */
+  open: AttemptDetails;
+  /** The same two, with everyone's. */
+  everyone: AttemptDetails[];
+  everyoneOpen: AttemptDetails;
+
+  /** In the order they joined. */
+  players: Player[];
+  /** Null for a viewer. */
+  me: string | null;
+  /** Whose tracker this is. */
+  viewing: Player;
+  /** Only on the player's own tracker. The server decides what is really allowed. */
+  canEdit: boolean;
+  isCreator: boolean;
+  /** More than one player. */
+  together: boolean;
+  /** Linked Pokémon share what happens to them. */
+  linked: boolean;
+  /** "You", or a display name. Never "You" for a viewer. */
+  who: (playerId: string) => string;
+  /** The start of this tracker's addresses, and of any player's. */
+  base: string;
+  /** The start of the player's own, or of the shared page. */
+  home: string;
+  trackerOf: (playerId: string) => string;
+
   /** The first gym that isn't beaten. Its cap is the current cap. */
   next: Gym | null;
   beaten: ReadonlySet<string>;
@@ -41,26 +74,71 @@ export function useRun(): RunValue {
 
 export const spotOf = (attempt: AttemptDetails) => attempt.positions[0]?.location_id ?? null;
 
-async function loadRun(id: string): Promise<RunData> {
-  const { run, rules, attempts } = await store.getRun(id);
-  const [game, details] = await Promise.all([loadGameOf(run), Promise.all(attempts.map((a) => store.getAttempt(a.id)))]);
-  return { run, rules, game, attempts: details, open: details.find((d) => d.attempt.ended_at === null) ?? details.at(-1)! };
+/** What belongs to one player: their own, and the deaths that took their Pokémon. */
+function only(attempt: AttemptDetails, playerId: string): AttemptDetails {
+  const encounters = attempt.encounters.filter((e) => e.user_id === playerId);
+  const took = new Set(encounters.map((e) => e.death_id));
+  return {
+    attempt: attempt.attempt,
+    encounters,
+    deaths: attempt.deaths.filter((d) => took.has(d.id)),
+    badges: attempt.badges.filter((b) => b.user_id === playerId),
+    positions: attempt.positions.filter((p) => p.user_id === playerId),
+    breaks: attempt.breaks.filter((b) => b.offender_id === playerId),
+  };
 }
 
-export function RunFrame({ id, children }: { id: string; children: ReactNode }) {
+const openOf = (attempts: AttemptDetails[]) => attempts.find((d) => d.attempt.ended_at === null) ?? attempts.at(-1)!;
+const NO_LINK = 'no link';
+
+async function loadRun(source: Source, before: RunData | null): Promise<RunData> {
+  if ('token' in source) {
+    const shared = await store.viewShared(source.token);
+    if (!shared) throw new Error(NO_LINK);
+    return { ...shared, game: before?.game ?? (await loadGameOf(shared.details.run)) };
+  }
+  const details = await store.getRun(source.run);
+  // Attempts that were over already can't have changed, unless someone left.
+  const same = before !== null && before.details.players.map((p) => p.id).join() === details.players.map((p) => p.id).join();
+  const [game, attempts] = await Promise.all([
+    before?.game ?? loadGameOf(details.run),
+    Promise.all(details.attempts.map((a) => (same && before.attempts.find((b) => b.attempt.id === a.id && b.attempt.ended_at !== null)) || store.getAttempt(a.id))),
+  ]);
+  return { details, attempts, game };
+}
+
+interface FrameProps {
+  source: Source;
+  /** Whose tracker to show. Left out for the player's own, and for the first player on a shared page. */
+  playerId?: string;
+  children: ReactNode;
+}
+
+export function RunFrame({ source, playerId, children }: FrameProps) {
   const [data, setData] = useState<RunData | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const latest = useRef<RunData | null>(null);
+  const turn = useRef(0);
+  const shared = 'token' in source;
+  const id = shared ? source.token : source.run;
 
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     try {
-      setData(await loadRun(id));
+      const loaded = await loadRun(shared ? { token: id } : { run: id }, latest.current);
+      // An answer that was overtaken by a newer one is out of date.
+      if (mine !== turn.current) return;
+      latest.current = loaded;
+      setData(loaded);
       setFailure(null);
     } catch (error) {
-      const message = error instanceof Error && error.name !== 'StoreError' ? "This run's game couldn't be opened." : messageOf(error);
-      setFailure(message);
+      if (mine !== turn.current) return;
+      if (error instanceof Error && error.message === NO_LINK) setStopped(true);
+      else setFailure(error instanceof Error && error.name !== 'StoreError' ? "This run's game couldn't be opened." : messageOf(error));
     }
-  }, [id]);
+  }, [id, shared]);
   useEffect(() => void load(), [load]);
 
   // One at a time, so quick presses can't overtake each other.
@@ -85,20 +163,67 @@ export function RunFrame({ id, children }: { id: string; children: ReactNode }) 
     [load],
   );
 
+  // Other players' changes. Several at once are loaded together, after anything being saved here.
+  const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const refresh = useCallback(() => {
+    clearTimeout(soon.current);
+    soon.current = setTimeout(() => {
+      queue.current = queue.current.then(load);
+    }, 150);
+  }, [load]);
+  useEffect(() => () => clearTimeout(soon.current), []);
+  const together = (data?.details.players.length ?? 0) > 1;
+  useEffect(() => (shared || !data ? undefined : store.watchRun(id, refresh)), [id, shared, refresh, data === null]);
+  useWhenBack(refresh, together || shared);
+  // Viewers aren't connected live, so they look again every half minute.
+  useEffect(() => {
+    if (!shared || stopped) return;
+    const timer = setInterval(() => document.visibilityState === 'visible' && refresh(), 30_000);
+    return () => clearInterval(timer);
+  }, [shared, stopped, refresh]);
+
   const value = useMemo((): RunValue | null => {
     if (!data) return null;
-    const beaten = beatenIn(data.open);
-    return { ...data, beaten, next: nextGym(data.game, beaten), spot: spotOf(data.open), act };
-  }, [data, act]);
+    const { run, rules, players, me } = data.details;
+    const viewing = players.find((p) => p.id === (playerId ?? me ?? players[0]!.id));
+    if (!viewing) return null;
+    const attempts = players.length > 1 ? data.attempts.map((a) => only(a, viewing.id)) : data.attempts;
+    const open = openOf(attempts);
+    const beaten = beatenIn(open);
+    const home = shared ? `/view/${id}` : `/run/${run.id}`;
+    const trackerOf = (player: string) => (player === (me ?? players[0]!.id) ? home : `${home}/with/${player}`);
+    return {
+      run, rules, players, me, viewing, attempts, open, beaten, home, trackerOf, act,
+      game: data.game,
+      everyone: data.attempts,
+      everyoneOpen: openOf(data.attempts),
+      canEdit: viewing.id === me,
+      isCreator: me !== null && run.creator_id === me,
+      together: players.length > 1,
+      linked: run.play_style === 'linklock' && rules.some((r) => r.rule_key === 'link' && r.enabled),
+      who: (player) => (player === me ? 'You' : (players.find((p) => p.id === player)?.display_name ?? 'Someone who left')),
+      base: trackerOf(viewing.id),
+      next: nextGym(data.game, beaten),
+      spot: spotOf(open),
+    };
+  }, [data, act, playerId, shared, id]);
 
-  if (!value) {
+  if (!value || stopped) {
     return (
       <main className="page">
-        {failure ? (
-          <div className="note">
-            <Failed title="This run didn't open" message={failure} onRetry={() => void load()} />
+        {stopped ? (
+          <div className="note" role="alert">
+            <h2>This link doesn't work anymore</h2>
+            <p>Ask the person who sent it for a new one.</p>
             <ButtonLink to="/" kind="outline">
-              Your games
+              Open PokéTracker
+            </ButtonLink>
+          </div>
+        ) : failure || data ? (
+          <div className="note">
+            {data ? <Failed title="Player not found" message="They aren't in this run." /> : <Failed title="This run didn't open" message={failure!} onRetry={() => void load()} />}
+            <ButtonLink to="/" kind="outline">
+              {shared ? 'Open PokéTracker' : 'Your games'}
             </ButtonLink>
           </div>
         ) : (

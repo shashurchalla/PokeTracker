@@ -38,6 +38,8 @@ const LINES = {
   drag: 'M5 9h14M5 15h14',
   flag: 'M6 21V4h12l-3 4 3 4H6',
   here: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  invite: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a6 6 0 0 1 12 0M18 8v6M15 11h6',
   picture: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
 } as const;
 

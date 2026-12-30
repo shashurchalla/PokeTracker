@@ -10,7 +10,7 @@ import { spotOf, useRun } from './RunContext';
 import './AttemptsPage.css';
 
 export function AttemptsPage() {
-  const { run, attempts, open, game, act } = useRun();
+  const { run, attempts, open, game, act, base, isCreator, canEdit, together } = useRun();
   const [starting, setStarting] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,13 +20,13 @@ export function AttemptsPage() {
     <Layout
       title="Attempts"
       section="attempts"
-      aside={
+      aside={isCreator && canEdit ? (
         <section className="card">
           <h2>Ready to go again?</h2>
-          <p>Your rules and thumbnail carry over. This attempt moves to the history.</p>
+          <p>Your rules and thumbnail carry over. This attempt moves to the history{together && ' for everyone'}.</p>
           <Button onClick={() => setStarting(true)}>Start attempt {newest}</Button>
         </section>
-      }
+      ) : undefined}
     >
       <ol className="attempts" reversed>
         {[...attempts].reverse().map((a) => {
@@ -41,7 +41,7 @@ export function AttemptsPage() {
                 {isOpen ? (
                   <span className="tag tag-good">Now</span>
                 ) : (
-                  <ButtonLink to={`/run/${run.id}/attempt/${attempt.id}`} kind="quiet" small>
+                  <ButtonLink to={`${base}/attempt/${attempt.id}`} kind="quiet" small>
                     Look back<span className="hidden-text"> at attempt {attempt.number}</span>
                   </ButtonLink>
                 )}
@@ -91,7 +91,7 @@ export function AttemptsPage() {
                   const done = await act(() => store.startAttempt(run.id, note));
                   setBusy(false);
                   setStarting(false);
-                  if (done) navigate(`/run/${run.id}`);
+                  if (done) navigate(base);
                 }}
               >
                 Start
@@ -99,7 +99,7 @@ export function AttemptsPage() {
             </>
           }
         >
-          <p>Attempt {open.attempt.number} ends here. You can look back at it, but not change it.</p>
+          <p>Attempt {open.attempt.number} ends here{together && ' for every player'}. You can look back at it, but not change it.</p>
           <Field label="How did it end? (optional)" placeholder="For example, wiped at Norman" maxLength={LIMITS.endNote} value={note} onValue={setNote} />
         </Sheet>
       )}

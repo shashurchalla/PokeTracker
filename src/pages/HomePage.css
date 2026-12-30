@@ -1,8 +1,10 @@
-.home-top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 6px; }
+.home-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px 6px; }
 .home-top h1 { font-size: 28px; }
 .home-search { grid-column: 1 / -1; grid-row: 2; }
 .home-new-top { display: none; }
 .home-profile { display: grid; place-items: center; min-width: 48px; min-height: 48px; border: 2px solid var(--on-red); border-radius: 50%; }
+.home-bell { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--night); color: var(--on-red); cursor: pointer; }
+.home-dot { position: absolute; top: 9px; right: 10px; width: 13px; height: 13px; border: 2px solid var(--night); border-radius: 50%; background: var(--gold); }
 .home-filters { display: flex; gap: 10px; }
 .home-pills { display: none; }
 .home-select { flex: 1; }

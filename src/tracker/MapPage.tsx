@@ -14,6 +14,7 @@ import type { Gym } from '../game/progress';
 import { Link, navigate, useAddress } from '../router';
 import { CapPill, Layout } from './Layout';
 import { AlsoHere, Art, callName, DeathSheet, GymSheet, Hero, levelText, monOf, useBeatGym, useHere, useLogMore } from './parts';
+import { EveryoneAt, playerColors, useOthersAt } from './players';
 import { spotOf, useRun } from './RunContext';
 import './MapPage.css';
 
@@ -28,7 +29,7 @@ interface CardLook {
   kind: 'caught' | 'gone' | 'open' | 'gym' | 'beaten';
 }
 
-function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beaten: ReadonlySet<string>, readOnly: boolean): CardLook {
+function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beaten: ReadonlySet<string>, readOnly: boolean, linked: boolean): CardLook {
   if (stop.kind === 'gym') {
     const won = beaten.has(stop.id);
     return {
@@ -39,12 +40,15 @@ function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beat
     };
   }
   const { main, more: others } = shownAt(here, stop.id);
-  if (!main) return { title: 'No encounter', text: readOnly ? 'Nothing logged' : 'Select to log', art: <Icon name="plus" size={48} />, kind: 'open' };
+  if (!main) return { title: 'No encounter', text: readOnly ? (attempt.attempt.ended_at ? 'Nothing logged' : 'Not logged yet') : 'Select to log', art: readOnly ? null : <Icon name="plus" size={48} />, kind: 'open' };
   const more = others > 0 && <span className="stop-more"> and {others} more</span>;
-  if (!isCatch(main)) return { title: 'Missed', text: <>Nothing caught{more}</>, art: <Icon name="close" size={48} />, kind: 'gone' };
+  if (!isCatch(main)) return { title: 'Missed', text: <>{linked ? 'Lost for everyone' : 'Nothing caught'}{more}</>, art: <Icon name="close" size={48} />, kind: 'gone' };
   if (isAlive(main)) {
     const mon = monOf(main);
     return { title: callName(main), text: <>{<TypeTags mon={mon} small />}{more}</>, art: <Art mon={mon} size={84} />, type: mon?.types[0], kind: 'caught' };
+  }
+  if (main.state === 'released') {
+    return { title: callName(main), lost: true, text: <>{`${nameOf(main.species)}, released`}{more}</>, art: <Icon name="close" size={48} />, kind: 'gone' };
   }
   const foe = attempt.deaths.find((d) => d.id === main.death_id)?.foe;
   return {
@@ -57,10 +61,12 @@ function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beat
 }
 
 export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
-  const { run, open, game, spot: openSpot } = useRun();
+  const { run, open, game, spot: openSpot, base, canEdit, me, viewing, players, together, linked, who, everyone } = useRun();
   const attempt = past ?? open;
-  const readOnly = past !== undefined;
-  const spot = readOnly ? spotOf(attempt) : openSpot;
+  const isPast = past !== undefined;
+  const readOnly = isPast || !canEdit;
+  const spot = isPast ? spotOf(attempt) : openSpot;
+  const positions = everyone.find((a) => a.attempt.id === attempt.attempt.id)?.positions ?? [];
   const beaten = beatenIn(attempt);
   const wide = useMedia('(min-width: 1200px)');
   const { query } = useAddress();
@@ -85,7 +91,8 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
 
   const card = (stop: Stop, index: number) => {
     const here = attempt.encounters.filter((e) => e.location_id === stop.id);
-    const look = lookOfStop(stop, here, attempt, beaten, readOnly);
+    const look = lookOfStop(stop, here, attempt, beaten, readOnly, linked);
+    const standing = players.filter((p) => positions.some((x) => x.user_id === p.id && x.location_id === stop.id));
     const { main } = shownAt(here, stop.id);
     const isSpot = stop.id === spot;
     const classes = `stop stop-${look.kind}${isSpot ? ' stop-spot' : ''}${wide && picked && main?.id === picked.id ? ' stop-picked' : ''}`;
@@ -110,7 +117,7 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
     if (main && isCatch(main)) {
       control = (
         <Link
-          to={`/run/${run.id}/pokemon/${main.id}`}
+          to={`${base}/pokemon/${main.id}`}
           className={classes}
           style={style}
           onClick={(event) => {
@@ -136,7 +143,7 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
       );
     } else {
       control = (
-        <Link to={`/run/${run.id}/log/${stop.id}`} className={classes} style={style}>
+        <Link to={`${base}/log/${stop.id}`} className={classes} style={style}>
           {inside}
         </Link>
       );
@@ -148,9 +155,14 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
           <span className={`stop-line stop-line-${turn} stop-line-${row % 2 === 0 ? 'right' : 'left'}${index < spotIndex ? ' stop-line-done' : ''}`} aria-hidden="true" />
         )}
         {control}
-        {isSpot && (
-          <span className="stop-you">
-            You<span className="hidden-text"> are here</span>
+        {standing.length > 0 && (
+          <span className="stop-tags">
+            {standing.map((p) => (
+              <span key={p.id} className="stop-you" style={playerColors(players, p.id)}>
+                {who(p.id)}
+                <span className="hidden-text"> {who(p.id) === 'You' ? 'are' : 'is'} here</span>
+              </span>
+            ))}
           </span>
         )}
       </li>
@@ -159,16 +171,16 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
 
   return (
     <Layout
-      title={readOnly ? `Attempt ${attempt.attempt.number}` : run.name}
-      sub={readOnly ? `${run.name}, looking back` : `${run.game_name.replace(/^Pokémon /, '')} ${run.play_style}, attempt ${attempt.attempt.number}`}
-      section={readOnly ? 'attempts' : 'map'}
-      back={readOnly ? `/run/${run.id}/attempts` : undefined}
+      title={isPast ? `Attempt ${attempt.attempt.number}` : canEdit || me === null ? run.name : `${viewing.display_name}'s tracker`}
+      sub={isPast ? `${run.name}, looking back` : me === null ? `${run.game_name}, view only` : !canEdit ? `${run.name}, view only` : `${run.game_name.replace(/^Pokémon /, '')} ${run.play_style}, attempt ${attempt.attempt.number}`}
+      section={isPast ? 'attempts' : 'map'}
+      back={isPast ? `${base}/attempts` : undefined}
       menu={!readOnly}
-      pill={readOnly ? <span>{attempt.attempt.end_note ?? 'This attempt is over. Nothing here can be changed.'}</span> : <CapPill />}
+      pill={isPast ? <span>{attempt.attempt.end_note ?? 'This attempt is over. Nothing here can be changed.'}</span> : <CapPill />}
       aside={wide ? <Picked encounter={picked} attempt={attempt} readOnly={readOnly} /> : undefined}
     >
       {game.stops.length === 0 && <p className="dashed">This game has no stops.</p>}
-      <ol className="route" ref={list}>
+      <ol className={together ? 'route route-together' : 'route'} ref={list}>
         {game.stops.map(card)}
       </ol>
       {gym && <GymSheet gym={gym} beaten={beaten.has(gym.id)} onClose={() => setGym(null)} beat={gyms.beat} unbeat={gyms.unbeat} />}
@@ -179,13 +191,14 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
 }
 
 function MissedSheet({ encounter, onClose }: { encounter: Encounter; onClose: () => void }) {
-  const { game, act, run } = useRun();
+  const { game, act, base, linked } = useRun();
   const here = useHere();
+  const freed = useOthersAt(encounter).filter((e) => e.released_by === encounter.id);
   const logMore = useLogMore(encounter.location_id);
   const place = stopName(game, encounter.location_id);
   return (
     <Sheet title={place} onClose={onClose}>
-      <p>You marked this as a null encounter. Nothing was caught here.</p>
+      <p>You marked this as a null encounter. Nothing was caught here.{linked && freed.length > 0 && ' Your friends’ linked catches were released. Undoing it brings them back to their boxes.'}</p>
       <div>
         <button
           type="button"
@@ -198,7 +211,7 @@ function MissedSheet({ encounter, onClose }: { encounter: Encounter; onClose: ()
           <Icon name="history" /> Undo the null encounter
         </button>
         {logMore && (
-          <button type="button" className="list-row" onClick={() => navigate(`/run/${run.id}/log/${encounter.location_id}`)}>
+          <button type="button" className="list-row" onClick={() => navigate(`${base}/log/${encounter.location_id}`)}>
             <Icon name="plus" /> {logMore}
           </button>
         )}
@@ -217,10 +230,10 @@ function MissedSheet({ encounter, onClose }: { encounter: Encounter; onClose: ()
   );
 }
 
-const STATUS = { team: 'On your team.', box: 'In your box.', lost: 'In the graveyard.', released: 'Released.', missed: 'Missed.' };
+const STATUS = { team: 'On the team.', box: 'In the box.', lost: 'In the graveyard.', released: 'Released.', missed: 'Missed.' };
 
 function Picked({ encounter, attempt, readOnly }: { encounter: Encounter | undefined; attempt: AttemptDetails; readOnly: boolean }) {
-  const { run, game } = useRun();
+  const { game, base, canEdit, linked } = useRun();
   const here = useHere();
   const [death, setDeath] = useState(false);
   if (!encounter) {
@@ -228,7 +241,7 @@ function Picked({ encounter, attempt, readOnly }: { encounter: Encounter | undef
       <>
         <Hero mon={undefined} />
         <h2>No Pokémon yet</h2>
-        <p className="muted">{readOnly ? 'Nothing was caught in this attempt.' : 'Select a stop on the map to log what you catch there.'}</p>
+        <p className="muted">{readOnly ? 'Nothing has been caught in this attempt.' : 'Select a stop on the map to log what you catch there.'}</p>
       </>
     );
   }
@@ -247,11 +260,12 @@ function Picked({ encounter, attempt, readOnly }: { encounter: Encounter | undef
       </div>
       <TypeTags mon={mon} />
       <p className="picked-status">
-        {STATUS[encounter.state]} Met at {stopName(game, encounter.location_id)}.
+        {canEdit && alive ? (encounter.state === 'team' ? 'On your team.' : 'In your box.') : STATUS[encounter.state]}{linked && alive && !encounter.is_extra && ' If one linked Pokémon faints, all of them are lost.'} Met at {stopName(game, encounter.location_id)}.
       </p>
-      <ButtonLink to={`/run/${run.id}/pokemon/${encounter.id}`} kind="quiet">
+      <ButtonLink to={`${base}/pokemon/${encounter.id}`} kind="quiet">
         Open entry
       </ButtonLink>
+      <EveryoneAt encounter={encounter} />
       <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
       {!readOnly && (
         <div className="tracker-bar">

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { newId } from '../data/ids';
 import { LIMITS } from '../data/store';
-import type { NewRun } from '../data/store';
-import { RULES } from '../game/rules';
+import type { NewRun, PlayStyle } from '../data/store';
+import { rulesFor } from '../game/rules';
 import { Button } from './Button';
 import { Field } from './Field';
 import { Icon } from './icons';
@@ -16,13 +16,13 @@ export interface RuleChoice {
   enabled: boolean;
 }
 
-/** Every rule in the app, with the given ones on. */
-export const choicesFor = (on: readonly string[]): RuleChoice[] =>
-  RULES.map((r) => ({ rule_key: r.key, label: null, enabled: on.includes(r.key) }));
+/** Every rule for a PlayStyle, with the given ones on. */
+export const choicesFor = (on: readonly string[], style: PlayStyle): RuleChoice[] =>
+  rulesFor(style).map((r) => ({ rule_key: r.key, label: null, enabled: on.includes(r.key) }));
 
 export const toNewRules = (choices: RuleChoice[]): NewRun['rules'] => choices;
 
-export function RuleSwitches({ choices, onChoices }: { choices: RuleChoice[]; onChoices: (choices: RuleChoice[]) => void }) {
+export function RuleSwitches({ style, choices, onChoices }: { style: PlayStyle; choices: RuleChoice[]; onChoices: (choices: RuleChoice[]) => void }) {
   const [own, setOwn] = useState('');
   const set = (key: string, enabled: boolean) => onChoices(choices.map((c) => (c.rule_key === key ? { ...c, enabled } : c)));
   const add = () => {
@@ -32,7 +32,7 @@ export function RuleSwitches({ choices, onChoices }: { choices: RuleChoice[]; on
   };
   return (
     <div className="rule-switches">
-      {RULES.map((rule) => (
+      {rulesFor(style).map((rule) => (
         <div key={rule.key} className="rule-switch">
           <Switch
             label={rule.name}

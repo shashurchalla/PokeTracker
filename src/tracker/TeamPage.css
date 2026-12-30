@@ -28,9 +28,9 @@
 
 @media (max-width: 1199px) {
   .team-aside h2 { display: none; }
-  .team-grid[data-tab='box'], .team-grid[data-tab='lost'],
+  .team-grid[data-tab='box'], .team-grid[data-tab='lost'], .team-grid[data-tab='released'],
   .team-aside[data-tab='team'],
-  .team-aside[data-tab='box'] .team-graves, .team-aside[data-tab='lost'] .team-box { display: none; }
+  .team-aside:not([data-tab='box']) .team-box, .team-aside:not([data-tab='lost']) .team-graves, .team-aside:not([data-tab='released']) .team-released { display: none; }
 }
 @media (min-width: 900px) {
   .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LIMITS, store } from '../data/store';
+import { hasServer, LIMITS, store } from '../data/store';
 import type { Run } from '../data/store';
 import { useAction } from '../data/useAction';
 import { Link } from '../router';
@@ -8,14 +8,18 @@ import { Field } from './Field';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { Sheet } from './Sheet';
+import { InviteSheet, ReportSheet, StayingBehind, ViewersSheet } from './Together';
 import { saveThumbnail, ThumbnailPicker } from './ThumbnailPicker';
 import type { PickedThumbnail } from './ThumbnailPicker';
 import './RunMenu.css';
 
-type Page = 'menu' | 'rename' | 'thumbnail' | 'duplicate' | 'delete';
+type Page = 'menu' | 'invite' | 'viewers' | 'report' | 'rename' | 'thumbnail' | 'duplicate' | 'delete';
 
 interface RunMenuProps {
   run: Run;
+  /** The server decides. This only hides what would be refused. */
+  isCreator: boolean;
+  players: number;
   onClose: () => void;
   onChanged: () => void;
   onDeleted: () => void;
@@ -23,12 +27,14 @@ interface RunMenuProps {
   onMove?: (by: -1 | 1) => void;
 }
 
-export function RunMenu({ run, onClose, onChanged, onDeleted, onMove }: RunMenuProps) {
+export function RunMenu({ run, isCreator, players, onClose, onChanged, onDeleted, onMove }: RunMenuProps) {
   const [page, setPage] = useState<Page>('menu');
   const [name, setName] = useState(run.name);
   const [picked, setPicked] = useState<PickedThumbnail>(run.thumbnail);
   const [withProgress, setWithProgress] = useState(false);
   const { busy, error, act } = useAction();
+  const together = players > 1;
+  const copiesSetupOnly = together || run.play_style === 'linklock';
 
   const save = async (work: () => Promise<unknown>, after = onChanged) => {
     if (await act(work)) {
@@ -57,6 +63,9 @@ export function RunMenu({ run, onClose, onChanged, onDeleted, onMove }: RunMenuP
     </Button>
   );
 
+  if (page === 'invite') return <InviteSheet run={run} onClose={onClose} />;
+  if (page === 'viewers') return <ViewersSheet run={run} onClose={onClose} onChanged={onChanged} />;
+  if (page === 'report') return <ReportSheet run={run} onClose={onClose} onDone={onChanged} />;
   if (page === 'rename') {
     return (
       <Sheet
@@ -118,15 +127,21 @@ export function RunMenu({ run, onClose, onChanged, onDeleted, onMove }: RunMenuP
         actions={
           <>
             {cancel}
-            <Button disabled={busy} onClick={() => void save(() => store.duplicateRun(run.id, withProgress))}>
+            <Button disabled={busy} onClick={() => void save(() => store.duplicateRun(run.id, withProgress && !copiesSetupOnly))}>
               Duplicate
             </Button>
           </>
         }
       >
         <p>Makes a separate run on your home page. This one stays as it is.</p>
-        {choice(false, 'Setup only', 'Same game, rules and thumbnail, with a fresh start.')}
-        {choice(true, 'Setup and progress', 'Also copies every catch, death and badge.')}
+        {copiesSetupOnly ? (
+          <p>The copy has the same game, rules and thumbnail, with a fresh start.{together && ' The other players get a new invite.'}</p>
+        ) : (
+          <>
+            {choice(false, 'Setup only', 'Same game, rules and thumbnail, with a fresh start.')}
+            {choice(true, 'Setup and progress', 'Also copies every catch, death and badge.')}
+          </>
+        )}
         {problem}
       </Sheet>
     );
@@ -135,20 +150,24 @@ export function RunMenu({ run, onClose, onChanged, onDeleted, onMove }: RunMenuP
     return (
       <Sheet
         key={page}
-        title="Delete run"
+        title={together ? 'Leave and delete?' : 'Delete run'}
         onClose={onClose}
         actions={
           <>
             {cancel}
             <Button disabled={busy} onClick={() => void save(() => store.leaveRun(run.id), onDeleted)}>
-              Delete run
+              {together ? 'Leave run' : 'Delete run'}
             </Button>
           </>
         }
       >
-        <p>
-          <strong>{run.name}</strong> and all of its attempts will be deleted from this device. This can't be undone.
-        </p>
+        {together ? (
+          <StayingBehind run={run} />
+        ) : (
+          <p>
+            <strong>{run.name}</strong> and all of its attempts will be deleted. This can't be undone.
+          </p>
+        )}
         {problem}
       </Sheet>
     );
@@ -158,15 +177,18 @@ export function RunMenu({ run, onClose, onChanged, onDeleted, onMove }: RunMenuP
       <div>
         {onMove && row('up', 'Move up', () => onMove(-1))}
         {onMove && row('down', 'Move down', () => onMove(1))}
-        {row('pencil', 'Rename', () => setPage('rename'))}
-        {row('picture', 'Change thumbnail', () => setPage('thumbnail'))}
+        {isCreator && row('pencil', 'Rename', () => setPage('rename'))}
+        {isCreator && row('picture', 'Change thumbnail', () => setPage('thumbnail'))}
+        {isCreator && hasServer && row('invite', 'Invite a player', () => setPage('invite'))}
+        {hasServer && row('link', 'Who can view', () => setPage('viewers'))}
         {link('history', 'Attempts', `/run/${run.id}/attempts`)}
         {link('gym', 'Gyms and caps', `/run/${run.id}/gyms`)}
-        {run.finished_at === null
+        {together && row('alert', 'Report a broken rule', () => setPage('report'))}
+        {isCreator && (run.finished_at === null
           ? row('flag', 'Mark as finished', () => void save(() => store.updateRun(run.id, { finished_at: new Date().toISOString() })))
-          : row('flag', 'Mark as not finished', () => void save(() => store.updateRun(run.id, { finished_at: null })))}
+          : row('flag', 'Mark as not finished', () => void save(() => store.updateRun(run.id, { finished_at: null }))))}
         {row('copy', 'Duplicate', () => setPage('duplicate'))}
-        {row('trash', 'Delete run', () => setPage('delete'), true)}
+        {row('trash', together ? 'Leave and delete' : 'Delete run', () => setPage('delete'), true)}
       </div>
       {problem}
     </Sheet>

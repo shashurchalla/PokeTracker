@@ -12,22 +12,29 @@ import { isAlive, stopName } from '../game/progress';
 import { brokenRules } from '../game/rules';
 import { navigate } from '../router';
 import { Layout } from './Layout';
-import { AlsoHere, Art, callName, DeathSheet, Hero, LevelField, monOf, PickedCard, PokemonSearch, readLevel, RuleNotes, useHere } from './parts';
+import { AlsoHere, Art, callName, DeathSheet, Hero, LevelField, monOf, noteBreaks, PickedCard, PokemonSearch, readLevel, RuleNotes, useHere } from './parts';
+import { LinkedPokemon } from './players';
 import { useRun } from './RunContext';
 import './PokemonPage.css';
 
+const THEIR_TAGS = { team: 'On the team', box: 'In the box', lost: 'Lost', released: 'Released', missed: 'Missed' };
 const TAGS = { team: 'On your team', box: 'In your box', lost: 'Lost', released: 'Released', missed: 'Missed' };
 
 export function PokemonPage({ encounter, attempt }: { encounter: Encounter; attempt: AttemptDetails }) {
-  const { run, game, next, rules, act } = useRun();
+  const { game, next, rules, act, base, canEdit, me, together, who, everyone } = useRun();
   const here = useHere();
   const [sheet, setSheet] = useState<'edit' | 'death' | 'evolve' | null>(null);
   const mon = monOf(encounter);
-  const readOnly = attempt.attempt.ended_at !== null;
+  const isPast = attempt.attempt.ended_at !== null;
+  const readOnly = isPast || !canEdit;
   const alive = isAlive(encounter);
   const canChange = alive && !readOnly;
   const place = stopName(game, encounter.location_id);
   const death = attempt.deaths.find((d) => d.id === encounter.death_id);
+  const all = everyone.find((a) => a.attempt.id === attempt.attempt.id)?.encounters ?? [];
+  // In a linklock, someone else's Pokémon may be the one that fainted or was missed.
+  const first = death && death.encounter_id !== encounter.id ? all.find((e) => e.id === death.encounter_id) : undefined;
+  const missedBy = encounter.released_by === null ? undefined : all.find((e) => e.id === encounter.released_by)?.user_id;
   const evolutions = mon ? evolutionsOf(mon) : [];
   const teamFull = attempt.encounters.filter((e) => e.state === 'team').length >= LIMITS.teamSize;
   const cap = next?.cap ?? null;
@@ -45,7 +52,12 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
     if (to === level.current) return;
     level.current = to;
     saving.current++;
-    void act(() => store.updateEncounter(encounter.id, { level: to })).then((done) => {
+    const crossed = together && cap !== null && to !== null && to > cap && (encounter.level ?? 0) <= cap && rules.some((r) => r.rule_key === 'cap' && r.enabled);
+    const save = async () => {
+      await store.updateEncounter(encounter.id, { level: to });
+      if (crossed) await noteBreaks(['cap'], { attempt_id: encounter.attempt_id, offender_id: me!, location_id: encounter.location_id });
+    };
+    void act(save).then((done) => {
       saving.current--;
       if (!done) level.current = encounter.level;
     });
@@ -77,7 +89,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
   };
   const shownName = (naming.current > 0 ? name.current : encounter.nickname) ?? '';
 
-  const back = readOnly ? `/run/${run.id}/attempt/${attempt.attempt.id}?at=${encounter.location_id}` : `/run/${run.id}?at=${encounter.location_id}`;
+  const back = isPast ? `${base}/attempt/${attempt.attempt.id}?at=${encounter.location_id}` : `${base}?at=${encounter.location_id}`;
   const top = cap ?? LIMITS.maxLevel;
   const bar = canChange ? (
     <div className="button-row">
@@ -90,7 +102,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
       </Button>
       <Button onClick={() => setSheet('death')}>Record a death</Button>
     </div>
-  ) : !readOnly && death ? (
+  ) : !readOnly && death && death.caused_by === me ? (
     <Button kind="outline" wide onClick={() => void act(() => store.undoDeath(death.id))}>
       Undo this death
     </Button>
@@ -100,7 +112,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
     <Layout
       title={callName(encounter)}
       sub={`${nameOf(encounter.species)}${mon ? `, ${pokedexNo(mon)}` : ''}`}
-      section={readOnly ? 'attempts' : 'map'}
+      section={isPast ? 'attempts' : 'map'}
       back={back}
       bar={bar}
       action={
@@ -121,16 +133,23 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
                 <Icon name="sparkle" size={16} /> Shiny
               </span>
             )}
-            <span className={encounter.state === 'team' ? 'tag tag-good' : 'tag tag-plain'}>{TAGS[encounter.state]}</span>
+            <span className={encounter.state === 'team' ? 'tag tag-good' : 'tag tag-plain'}>{canEdit ? TAGS[encounter.state] : THEIR_TAGS[encounter.state]}</span>
           </span>
         </div>
         {death && (
           <p className="warning">
             <Icon name="grave" />
             <span>
-              Lost at {stopName(game, death.died_at)}
+              {first && `Lost with ${who(first.user_id) === 'You' ? 'your' : `${who(first.user_id)}'s`} ${callName(first)}, which fainted at ${stopName(game, death.died_at)}`}
+              {!first && `Lost at ${stopName(game, death.died_at)}`}
               {death.foe && ` to ${death.foe}`}.
             </span>
+          </p>
+        )}
+        {missedBy !== undefined && (
+          <p className="warning">
+            <Icon name="link" />
+            <span>Released, because {who(missedBy) === 'You' ? 'you' : who(missedBy)} missed the encounter here.</span>
           </p>
         )}
         <div className="entry-facts">
@@ -193,6 +212,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
             </button>
           </div>
         )}
+        <LinkedPokemon encounter={encounter} />
         <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
       </div>
       {sheet === 'death' && <DeathSheet encounter={encounter} onClose={() => setSheet(null)} />}
@@ -225,7 +245,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
 }
 
 function EditSheet({ encounter, onClose, onRemoved }: { encounter: Encounter; onClose: () => void; onRemoved: () => void }) {
-  const { act, open, rules, next } = useRun();
+  const { act, open, rules, next, together, me } = useRun();
   const [species, setSpecies] = useState(encounter.species);
   const [nickname, setNickname] = useState(encounter.nickname ?? '');
   const [level, setLevel] = useState(encounter.level === null ? '' : String(encounter.level));
@@ -238,6 +258,13 @@ function EditSheet({ encounter, onClose, onRemoved }: { encounter: Encounter; on
   const typed = readLevel(level);
   const changed = { species, nickname: nickname.trim() || null, level: typed.level, is_shiny: shiny };
   const broken = brokenRules({ ...encounter, ...changed }, open.encounters, rules, next?.cap ?? null);
+
+  const save = async () => {
+    await store.updateEncounter(encounter.id, { ...changed, species: species ?? undefined });
+    if (!together) return;
+    const before = brokenRules(encounter, open.encounters, rules, next?.cap ?? null).map((b) => b.key);
+    await noteBreaks(broken.map((b) => b.key).filter((key) => !before.includes(key)), { attempt_id: encounter.attempt_id, offender_id: me!, location_id: encounter.location_id });
+  };
 
   if (removing) {
     return (
@@ -283,7 +310,7 @@ function EditSheet({ encounter, onClose, onRemoved }: { encounter: Encounter; on
           <Button
             disabled={typed.error !== undefined}
             onClick={async () => {
-              if (await act(() => store.updateEncounter(encounter.id, { ...changed, species: species ?? undefined }))) onClose();
+              if (await act(save)) onClose();
             }}
           >
             Save

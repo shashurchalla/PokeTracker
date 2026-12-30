@@ -4,7 +4,7 @@ import type { Encounter, PlayStyle, RunRule } from '../data/store';
 import { isCatch } from './progress';
 import { findPokemon } from './pokemon';
 
-export type RuleKind = 'Catching' | 'Battling' | 'Own';
+export type RuleKind = 'Linking' | 'Catching' | 'Battling' | 'Own';
 
 export interface RuleInfo {
   key: string;
@@ -16,8 +16,9 @@ export interface RuleInfo {
   found: boolean;
 }
 
-/** All are reminders apart from "First encounter", which the store holds players to. See `secondCatch`. */
+/** All are reminders apart from "First encounter", which the store holds players to (see `secondCatch`), and "Linked fates", which it carries out. */
 export const RULES: RuleInfo[] = [
+  { key: 'link', name: 'Linked fates', kind: 'Linking', text: "Linked Pokémon live and die together. If one is lost or missed, so is everyone's.", icon: 'link', found: false },
   { key: 'first', name: 'First encounter', kind: 'Catching', text: 'You get one catch at each location. The app holds you to this one.', icon: 'pin', found: true },
   { key: 'dupes', name: 'Skip duplicates', kind: 'Catching', text: 'Already own it? Try that location again.', icon: 'copy', found: true },
   { key: 'shiny', name: 'Shinies exempt', kind: 'Catching', text: "You can always catch a shiny. It doesn't use up your encounter.", icon: 'sparkle', found: false },
@@ -28,10 +29,13 @@ export const RULES: RuleInfo[] = [
   { key: 'set', name: 'Set style', kind: 'Battling', text: 'No free switch after a knockout.', icon: 'swap', found: false },
 ];
 
+/** Only a linklock has links. */
+export const rulesFor = (style: PlayStyle): RuleInfo[] => RULES.filter((r) => r.key !== 'link' || style === 'linklock');
+
 const NUZLOCKE = ['first', 'faint', 'nick', 'dupes', 'shiny', 'cap'];
 
 /** The rules that start on. */
-export const startingRules = (style: PlayStyle): string[] => (style === 'nuzlocke' ? [...NUZLOCKE] : []);
+export const startingRules = (style: PlayStyle): string[] => (style === 'nuzlocke' ? [...NUZLOCKE] : style === 'linklock' ? ['link', ...NUZLOCKE] : []);
 
 export interface Catch {
   /** Set when changing a Pokémon that's already saved. */

@@ -9,11 +9,13 @@ import type { LivingState } from '../data/store';
 import type { Stop } from '../game/games';
 import { pokedexNo } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
+import { isAlive } from '../game/progress';
 import { brokenRules } from '../game/rules';
 import { navigate } from '../router';
 import { TypeTags } from '../components/pieces';
 import { Layout } from './Layout';
-import { Hero, LevelField, PickedCard, PokemonSearch, readLevel, RuleNotes } from './parts';
+import { callName, Hero, LevelField, noteBreaks, PickedCard, PokemonSearch, readLevel, RuleNotes } from './parts';
+import { PlayerTag, useOthersAt } from './players';
 import { useRun } from './RunContext';
 import './LogPage.css';
 
@@ -23,7 +25,8 @@ const PLACES: { value: LivingState; label: string }[] = [
 ];
 
 export function LogPage({ stop }: { stop: Stop }) {
-  const { run, open, rules, next, game, spot, act } = useRun();
+  const { open, rules, next, game, spot, act, base, me, together, linked, who } = useRun();
+  const others = useOthersAt({ attempt_id: open.attempt.id, location_id: stop.id, user_id: me! });
   const [here] = useState(() => open.encounters.filter((e) => e.location_id === stop.id));
   const isExtra = here.length > 0;
   const allowed = secondCatch(rules, here);
@@ -39,7 +42,11 @@ export function LogPage({ stop }: { stop: Stop }) {
     return stop.id !== spot && (spot === null || order.indexOf(stop.id) > order.indexOf(spot));
   });
   const [busy, setBusy] = useState(false);
-  const back = `/run/${run.id}?at=${stop.id}`;
+  const back = `${base}?at=${stop.id}`;
+  // What logging here does to a link, or what already happened to it.
+  const releases = linked && !isExtra ? others.filter(isAlive) : [];
+  const missedBy = linked && !isExtra ? others.find((e) => e.state === 'missed') : undefined;
+  const lostWith = linked && !isExtra && !missedBy ? others.find((e) => e.state === 'lost' && e.death_id !== null) : undefined;
   const typed = readLevel(level);
   const broken = mon
     ? brokenRules(
@@ -55,7 +62,7 @@ export function LogPage({ stop }: { stop: Stop }) {
     const attempt_id = open.attempt.id;
     const done = await act(async () => {
       if (isNull) await store.recordMiss(attempt_id, stop.id);
-      else
+      else {
         await store.addEncounter({
           attempt_id,
           location_id: stop.id,
@@ -66,6 +73,8 @@ export function LogPage({ stop }: { stop: Stop }) {
           is_extra: isExtra,
           state: place,
         });
+        if (together) await noteBreaks(broken.map((b) => b.key), { attempt_id, offender_id: me!, location_id: stop.id });
+      }
       if (moveSpot) await store.setPosition(attempt_id, stop.id);
     });
     setBusy(false);
@@ -123,6 +132,12 @@ export function LogPage({ stop }: { stop: Stop }) {
               </p>
             )}
             {stop.id !== spot && <Switch label="Move my spot here" checked={moveSpot} onChecked={setMoveSpot} />}
+            {(missedBy ?? lostWith) && (
+              <p className="warning">
+                <Icon name="link" />
+                <span>{missedBy ? `${who(missedBy.user_id)} missed the encounter here, so this catch will be released.` : 'This link was already lost, so this catch goes to the graveyard.'}</span>
+              </p>
+            )}
             <RuleNotes broken={isNull ? [] : broken} />
           </fieldset>
           <div className="tracker-bar">
@@ -157,6 +172,12 @@ export function LogPage({ stop }: { stop: Stop }) {
             </span>
             <h2>Null encounter</h2>
             <p>Nothing was caught at {stop.name}.</p>
+            {linked && <p>{releases.length > 0 ? 'These linked catches will be released:' : 'Nobody can keep a catch here in this attempt.'}</p>}
+            {releases.map((e) => (
+              <p key={e.id} className="null-friend">
+                <PlayerTag id={e.user_id} /> {callName(e)}
+              </p>
+            ))}
             <p className="muted">Select "Null encounter" again to undo.</p>
           </div>
         )}

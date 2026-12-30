@@ -4,21 +4,24 @@ import { Button, ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import type { IconName } from '../components/icons';
 import { choicesFor, RuleSwitches } from '../components/RuleSwitches';
+import { ReportSheet } from '../components/Together';
 import type { RuleChoice } from '../components/RuleSwitches';
 import { store } from '../data/store';
-import { RULES } from '../game/rules';
+import { rulesFor } from '../game/rules';
 import type { RuleKind } from '../game/rules';
 import { navigate } from '../router';
 import { Layout } from './Layout';
+import { BreakList } from './players';
 import { useRun } from './RunContext';
 import './RulesPage.css';
 
 const KIND_COLORS: Record<RuleKind, CSSProperties> = {
+  Linking: { '--color': 'var(--kind-linking)' } as CSSProperties,
   Catching: { '--color': 'var(--kind-catching)' } as CSSProperties,
   Battling: { '--color': 'var(--kind-battling)' } as CSSProperties,
   Own: { '--color': 'var(--kind-own)' } as CSSProperties,
 };
-const KIND_NAMES: Record<RuleKind, string> = { Catching: 'Catching', Battling: 'Battling', Own: 'Your own' };
+const KIND_NAMES: Record<RuleKind, string> = { Linking: 'Linking', Catching: 'Catching', Battling: 'Battling', Own: 'Your own' };
 
 interface Tile {
   key: string;
@@ -30,11 +33,13 @@ interface Tile {
 }
 
 export function RulesPage() {
-  const { run, rules } = useRun();
+  const { run, rules, isCreator, me, together, everyoneOpen, act } = useRun();
+  const [reporting, setReporting] = useState(false);
+  const broken = (key: string) => (together ? everyoneOpen.breaks.filter((b) => b.rule_key === key).length : 0);
   const [selected, setSelected] = useState('first');
   const enabled = new Set(rules.filter((r) => r.enabled).map((r) => r.rule_key));
   const tiles: Tile[] = [
-    ...RULES.map((r) => ({ key: r.key, name: r.name, text: r.text, kind: r.kind, icon: r.icon, on: enabled.has(r.key) })),
+    ...rulesFor(run.play_style).map((r) => ({ key: r.key, name: r.name, text: r.text, kind: r.kind, icon: r.icon, on: enabled.has(r.key) })),
     ...rules
       .filter((r) => r.label !== null)
       .map((r) => ({ key: r.rule_key, name: r.label!, text: 'Your own rule.', kind: 'Own' as const, icon: 'pencil' as const, on: r.enabled })),
@@ -46,9 +51,11 @@ export function RulesPage() {
       title="Rules"
       section="rules"
       action={
-        <ButtonLink to={`/run/${run.id}/rules/edit`} kind="quiet" small>
-          Edit<span className="hidden-text"> rules</span>
-        </ButtonLink>
+        isCreator && (
+          <ButtonLink to={`/run/${run.id}/rules/edit`} kind="quiet" small>
+            Edit<span className="hidden-text"> rules</span>
+          </ButtonLink>
+        )
       }
       aside={
         <section className="card rule-detail" aria-live="polite">
@@ -61,7 +68,13 @@ export function RulesPage() {
               <p>{shown.text}</p>
             </div>
           </div>
-          <p className="muted">{shown.on ? (shown.key === 'first' ? 'This rule is on.' : 'This rule is on. It’s a reminder, so the app never stops you.') : 'This rule is off for this run.'}</p>
+          <p className="muted">{shown.on ? (shown.key === 'first' || shown.key === 'link' ? 'This rule is on, and the app carries it out.' : 'This rule is on. It’s a reminder, so the app never stops you.') : 'This rule is off for this run.'}</p>
+          {together && shown.key !== 'link' && <BreakList ruleKey={shown.key} />}
+          {together && me !== null && (
+            <Button kind="outline" onClick={() => setReporting(true)}>
+              Report a broken rule
+            </Button>
+          )}
         </section>
       }
     >
@@ -73,6 +86,12 @@ export function RulesPage() {
                 <Icon name={t.icon} size={40} />
                 {!t.on && <span className="tag tag-small tag-dark">Off</span>}
               </span>
+              {broken(t.key) > 0 && (
+                <span className="rule-broken">
+                  {broken(t.key)}
+                  <span className="hidden-text"> broken</span>
+                </span>
+              )}
               <span className="rule-tile-name">{t.name}</span>
             </button>
           </li>
@@ -85,6 +104,7 @@ export function RulesPage() {
           </li>
         ))}
       </ul>
+      {reporting && <ReportSheet run={run} ruleKey={shown.on ? shown.key : undefined} onClose={() => setReporting(false)} onDone={() => void act(async () => {})} />}
     </Layout>
   );
 }
@@ -92,7 +112,7 @@ export function RulesPage() {
 export function EditRulesPage() {
   const { run, rules, act } = useRun();
   const [choices, setChoices] = useState<RuleChoice[]>(() => [
-    ...choicesFor(rules.filter((r) => r.enabled).map((r) => r.rule_key)),
+    ...choicesFor(rules.filter((r) => r.enabled).map((r) => r.rule_key), run.play_style),
     ...rules.filter((r) => r.label !== null).map(({ rule_key, label, enabled }) => ({ rule_key, label, enabled })),
   ]);
   const [busy, setBusy] = useState(false);
@@ -127,7 +147,7 @@ export function EditRulesPage() {
         </div>
       }
     >
-      <RuleSwitches choices={choices} onChoices={setChoices} />
+      <RuleSwitches style={run.play_style} choices={choices} onChoices={setChoices} />
     </Layout>
   );
 }

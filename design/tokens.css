@@ -33,6 +33,13 @@
   --player-1-tag: #FFC94A;  --player-1-chart: #C99410;
   --player-2-tag: #F59AC0;  --player-2-chart: #D55181;
   --player-3-tag: #7FD0FF;  --player-3-chart: #3E95DB;
+  --player-4-tag: #8FE0A8;  --player-4-chart: #3FA564;
+  --player-5-tag: #CDB2F7;  --player-5-chart: #8C62D6;
+  --player-6-tag: #FFB27A;  --player-6-chart: #D9762B;
+  --player-7-tag: #7FE0D6;  --player-7-chart: #2A9E93;
+  --player-8-tag: #D8DD6E;  --player-8-chart: #8F9422;
+  --player-9-tag: #F5A3A3;  --player-9-chart: #CF5858;
+  --player-10-tag: #C5CBDD;  --player-10-chart: #7C849C;
 
   /* on red headers and other strong colors, the same in dark and light */
   --on-red: #F5F6FA;
@@ -48,7 +55,7 @@
   --league: #BE93DC;
 
   /* rule kinds */
-  --kind-catching: #63BB5B;  --kind-battling: #F0787C;  --kind-own: #6DBAD6;
+  --kind-catching: #63BB5B;  --kind-battling: #F0787C;  --kind-own: #6DBAD6;  --kind-linking: #7DA2EA;
 
   /* thumbnails: strong color, and tint for the card behind */
   --look-green: #4DB88A;  --look-green-tint: #243A38;

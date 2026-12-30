@@ -110,6 +110,34 @@ export interface Position {
   location_id: string;
 }
 
+export interface RuleBreak {
+  id: string;
+  attempt_id: string;
+  rule_key: string;
+  offender_id: string;
+  reported_by: string;
+  /** Noticed by the offender's own app, instead of reported by a player. */
+  found_by_app: boolean;
+  location_id: string | null;
+  note: string | null;
+  created_at: Timestamp;
+}
+
+/** Names are copied in, because an invited player can't read the run yet. */
+export interface Invite {
+  id: string;
+  run_id: string;
+  from_user: string;
+  to_user: string;
+  from_name: string;
+  run_name: string;
+  game_name: string;
+  created_at: Timestamp;
+}
+
+/** What players of the same run see of each other. */
+export type Player = Pick<Profile, 'id' | 'display_name' | 'avatar' | 'avatar_color'>;
+
 export type Theme = 'dark' | 'light';
 export type SortBy = 'recent' | 'name' | 'own';
 
@@ -126,13 +154,16 @@ export const LIMITS = {
   customGameBytes: 200_000,
   displayName: 24,
   ruleLabel: 80,
+  ruleNote: 80,
+  /** In one run. */
+  players: 10,
   endNote: 120,
   nickname: 12,
   foe: 40,
   minLevel: 1,
   maxLevel: 100,
   teamSize: 6,
-  thumbnailBytes: 1_000_000,
+  thumbnailBytes: 500_000,
   /** The longest side of a saved thumbnail. */
   thumbnailSide: 512,
   /** A picture picked from the device, before it's made small. */
@@ -149,6 +180,7 @@ export const PATTERNS = {
   placeId: /^[a-z0-9-]{1,60}$/,
   species: /^[a-z0-9-]{1,40}$/,
   ruleKey: /^[a-z0-9_]{1,40}$/,
+  friendCode: /^[A-Z0-9]{8}$/,
   thumbnail: /^(color:[a-z]{1,20}|image:[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp)$/,
   avatar: /^(pokemon-[0-9]{4}|trainer-[a-z0-9-]{1,40})$/,
   avatarColor: /^#[0-9A-F]{6}$/,

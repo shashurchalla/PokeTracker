@@ -1,16 +1,18 @@
 import { useCallback, useState } from 'react';
+import { BringOver } from '../components/BringOver';
 import { Button, ButtonLink } from '../components/Button';
 import { Field } from '../components/Field';
 import { Icon } from '../components/icons';
 import { Avatar, Failed, TopBar, Waiting } from '../components/pieces';
 import { Sheet } from '../components/Sheet';
 import { readBackupFile } from '../data/backupFile';
-import { LIMITS, store } from '../data/store';
+import { hasServer, LIMITS, store } from '../data/store';
 import type { Profile, Theme } from '../data/store';
 import { useAction } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
 import { Link, navigate } from '../router';
 import { showTheme } from '../theme';
+import { AccountCard } from './AccountCard';
 import './SettingsPage.css';
 
 async function handOver(text: string) {
@@ -97,6 +99,8 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
           </Button>
         </form>
       </section>
+      {hasServer && <AccountCard />}
+      {hasServer && <BringOver always />}
       <section className="card">
         <h2 id="appearance">Appearance</h2>
         <div className="settings-themes" role="radiogroup" aria-labelledby="appearance">
@@ -116,7 +120,11 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
       </Link>
       <section className="card">
         <h2>Backup</h2>
-        <p>Your runs are saved on this device only. Clearing your browser's data deletes them, so keep a backup.</p>
+        <p>
+          {hasServer
+            ? 'Your runs are saved in your account. A backup is an extra copy of the ones you play alone, in one file.'
+            : "Your runs are saved on this device only. Clearing your browser's data deletes them, so keep a backup."}
+        </p>
         <Button kind="outline" disabled={busy} onClick={() => void act(async () => handOver(await store.createBackup()))}>
           Download a backup
         </Button>
@@ -159,9 +167,10 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
               <Button
                 disabled={busy}
                 onClick={async () => {
-                  if (!(await act(() => store.restoreBackup(backup)))) return;
+                  let result = { added: 0, already: 0 };
+                  if (!(await act(async () => void (result = await store.restoreBackup(backup))))) return;
                   setBackup(null);
-                  setDone('Backup restored.');
+                  setDone(hasServer ? `Backup restored. Runs added: ${result.added}. Already here: ${result.already}.` : 'Backup restored.');
                   await refresh();
                 }}
               >
@@ -170,7 +179,11 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
             </>
           }
         >
-          <p>Everything saved on this device now is replaced by what's in the file. This can't be undone.</p>
+          <p>
+            {hasServer
+              ? 'The runs and custom games in the file are added to your account. Nothing you have now is changed or removed.'
+              : "Everything saved on this device now is replaced by what's in the file. This can't be undone."}
+          </p>
           {error && (
             <p className="warning" role="alert">
               <Icon name="alert" /> {error}
@@ -200,7 +213,10 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
             </>
           }
         >
-          <p>Every run, custom game and setting on this device will be deleted. This can't be undone, so download a backup first if you may want it back.</p>
+          <p>
+            {hasServer ? 'Every run and custom game in your account will be deleted, on every device. Your account stays.' : 'Every run, custom game and setting on this device will be deleted.'} This
+            can't be undone, so download a backup first if you may want it back.
+          </p>
           {error && (
             <p className="warning" role="alert">
               <Icon name="alert" /> {error}

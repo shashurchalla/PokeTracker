@@ -6,20 +6,21 @@ import { LogPage } from './LogPage';
 import { MapPage } from './MapPage';
 import { PokemonPage } from './PokemonPage';
 import { RunFrame, useRun } from './RunContext';
+import type { Source } from './RunContext';
 import { EditRulesPage, RulesPage } from './RulesPage';
 import { StatsPage } from './StatsPage';
 import { TeamPage } from './TeamPage';
 
 function Page({ parts }: { parts: string[] }) {
-  const { run, game, attempts } = useRun();
+  const { game, attempts, base, canEdit, isCreator } = useRun();
   const [page, detail] = parts;
   if (page === undefined) return <MapPage key="open" />;
   if (page === 'team') return <TeamPage />;
   if (page === 'stats') return <StatsPage />;
   if (page === 'gyms') return <GymsPage />;
   if (page === 'attempts') return <AttemptsPage />;
-  if (page === 'rules') return detail === 'edit' ? <EditRulesPage /> : <RulesPage />;
-  if (page === 'log') {
+  if (page === 'rules') return detail === 'edit' && isCreator ? <EditRulesPage /> : <RulesPage />;
+  if (page === 'log' && canEdit) {
     const stop = game.stops.find((s) => s.id === detail && s.kind === 'location');
     if (stop) return <LogPage key={stop.id} stop={stop} />;
   }
@@ -34,10 +35,10 @@ function Page({ parts }: { parts: string[] }) {
     }
   }
   return (
-    <Layout title="Page not found" section="map" back={`/run/${run.id}`}>
+    <Layout title="Page not found" section="map" back={base}>
       <p className="muted">There's nothing at this address.</p>
       <div>
-        <ButtonLink to={`/run/${run.id}`} kind="outline">
+        <ButtonLink to={base} kind="outline">
           Route map
         </ButtonLink>
       </div>
@@ -45,8 +46,13 @@ function Page({ parts }: { parts: string[] }) {
   );
 }
 
-export const RunRoutes = ({ id, parts }: { id: string; parts: string[] }) => (
-  <RunFrame key={id} id={id}>
-    <Page parts={parts} />
-  </RunFrame>
-);
+/** `with/<player>` in front of a page shows that player's tracker. */
+export function RunRoutes({ source, parts }: { source: Source; parts: string[] }) {
+  const [first, player, ...rest] = parts;
+  const other = first === 'with' && player !== undefined;
+  return (
+    <RunFrame key={'token' in source ? source.token : source.run} source={source} playerId={other ? player : undefined}>
+      <Page parts={other ? rest : parts} />
+    </RunFrame>
+  );
+}

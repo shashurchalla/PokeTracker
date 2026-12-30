@@ -1,5 +1,7 @@
 // Every load and save the app can do. Screens use this file and nothing else for saved data.
 import { createLocalStore } from './localStore';
+import { createOnlineStore } from './onlineStore';
+import { hasServer } from './server';
 import type {
   Attempt,
   Badge,
@@ -7,11 +9,14 @@ import type {
   CustomGameData,
   Death,
   Encounter,
+  Invite,
   LivingState,
+  Player,
   PlayStyle,
   Position,
   Preferences,
   Profile,
+  RuleBreak,
   Run,
   RunMember,
   RunRule,
@@ -30,7 +35,11 @@ export interface NewRun {
   play_style: PlayStyle;
   thumbnail: string;
   rules: { rule_key: string; label?: string | null; enabled?: boolean }[];
+  /** Friend codes of the players to invite. If one is wrong, the run isn't made. */
+  invite?: string[];
 }
+
+export type NewRuleBreak = Pick<RuleBreak, 'attempt_id' | 'rule_key' | 'offender_id'> & Partial<Pick<RuleBreak, 'found_by_app' | 'location_id' | 'note'>>;
 
 export interface NewEncounter {
   attempt_id: string;
@@ -54,8 +63,10 @@ export interface RunSummary {
   attempt: Attempt;
   /** Null until the player has set a spot. */
   position: Position | null;
-  /** The ids of the gyms beaten in the open attempt. */
+  /** The ids of the gyms this player has beaten in the open attempt. */
   badges: string[];
+  /** How many are in the run. */
+  players: number;
 }
 
 export interface RunDetails {
@@ -64,6 +75,12 @@ export interface RunDetails {
   rules: RunRule[];
   /** Oldest first. The one without an `ended_at` is open. */
   attempts: Attempt[];
+  /** In the order they joined. */
+  players: Player[];
+  /** The player using the app. Null for a viewer. */
+  me: string | null;
+  /** The end of the view link's address, while it's on. */
+  share: string | null;
 }
 
 export interface AttemptDetails {
@@ -73,6 +90,20 @@ export interface AttemptDetails {
   deaths: Death[];
   badges: Badge[];
   positions: Position[];
+  breaks: RuleBreak[];
+}
+
+/** A run seen through its view link. Its ids only mean something inside it. */
+export interface SharedRun {
+  details: RunDetails;
+  attempts: AttemptDetails[];
+}
+
+export interface BroughtIn {
+  /** Runs that were added. */
+  added: number;
+  /** Runs that were there before. */
+  already: number;
 }
 
 /** Every function can fail with a `StoreError`. When one fails, nothing is changed. */
@@ -88,7 +119,8 @@ export interface Store {
   getRun(runId: string): Promise<RunDetails>;
   createRun(run: NewRun): Promise<string>;
   updateRun(runId: string, changes: Partial<Pick<Run, 'name' | 'thumbnail' | 'finished_at'>>): Promise<void>;
-  setSortOrder(runId: string, sortOrder: number): Promise<void>;
+  /** The player's own order on the home page, first to last. */
+  setRunOrder(runIds: string[]): Promise<void>;
   /** With progress, the open attempt is copied too. */
   duplicateRun(runId: string, withProgress: boolean): Promise<string>;
   /** The last player to leave deletes the run. */
@@ -117,6 +149,25 @@ export interface Store {
   removeBadge(attemptId: string, gymId: string): Promise<void>;
   setPosition(attemptId: string, locationId: string): Promise<void>;
 
+  /** Invites the player hasn't answered, newest first. */
+  listInvites(): Promise<Invite[]>;
+  /** Only the creator can. */
+  sendInvite(runId: string, friendCode: string): Promise<void>;
+  /** Accepting returns the run's id. */
+  respondInvite(inviteId: string, accept: boolean): Promise<string | null>;
+  /** How many of a run's invites are still unanswered. Only the creator is told. */
+  countWaiting(runId: string): Promise<number>;
+  /** Returns the end of the link's address, or null once it's off. Only the creator can. */
+  setSharing(runId: string, on: boolean): Promise<string | null>;
+  /** Null when the link doesn't work. Needs no account. */
+  viewShared(token: string): Promise<SharedRun | null>;
+  reportBreak(broken: NewRuleBreak): Promise<void>;
+  /** Only the player who reported it can. */
+  deleteBreak(breakId: string): Promise<void>;
+  /** Calls back when another player changes the run. Returns a way to stop. */
+  watchRun(runId: string, onChange: () => void): () => void;
+  watchInvites(onChange: () => void): () => void;
+
   listCustomGames(): Promise<CustomGame[]>;
   createCustomGame(name: string, data: CustomGameData): Promise<string>;
   updateCustomGame(gameId: string, changes: Partial<Pick<CustomGame, 'name' | 'data'>>): Promise<void>;
@@ -130,9 +181,15 @@ export interface Store {
   createBackup(): Promise<string>;
   /** Fails if the text isn't a backup the app can use. Changes nothing. */
   checkBackup(text: string): Promise<void>;
-  /** Replaces everything saved. Refuses the whole file if anything in it is off. */
-  restoreBackup(text: string): Promise<void>;
+  /**
+   * Refuses the whole file if anything in it is off. On the device it replaces everything saved. Online it adds what
+   * isn't there yet, one run at a time, so trying again after a lost connection finishes the job.
+   */
+  restoreBackup(text: string): Promise<BroughtIn>;
   deleteEverything(): Promise<void>;
 }
 
-export const store: Store = createLocalStore();
+/** What's saved on this device. All there is without a server; with one, only how the app looks and runs from before accounts. */
+export const deviceStore: Store = createLocalStore();
+export const store: Store = hasServer ? createOnlineStore(deviceStore) : deviceStore;
+export { hasServer };

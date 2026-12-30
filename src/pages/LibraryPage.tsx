@@ -18,7 +18,10 @@ const KINDS = [
 ] as const;
 
 export function LibraryPage() {
-  const custom = useLoad(useCallback(() => store.listCustomGames(), []));
+  const custom = useLoad(useCallback(async () => {
+    const [games, profile] = await Promise.all([store.listCustomGames(), store.getProfile()]);
+    return games.map((g) => ({ ...g, mine: g.owner_id === profile.id }));
+  }, []));
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('all');
   const mine = custom.data ?? [];
@@ -44,10 +47,10 @@ export function LibraryPage() {
             const own = mine.find((m) => m.id === g.id);
             return (
               <li key={g.id}>
-                <GameRow game={g} text={own && `Made by you, ${plural(own.data.stops.length, 'stop')}`}>
+                <GameRow game={g} text={own && `${own.mine ? 'Made by you' : 'Shared with you'}, ${plural(own.data.stops.length, 'stop')}`}>
                   {own && (
                     <ButtonLink to={`/library/${own.id}`} kind="quiet" small>
-                      Edit<span className="hidden-text"> {own.name}</span>
+                      {own.mine ? 'Edit' : 'View'}<span className="hidden-text"> {own.name}</span>
                     </ButtonLink>
                   )}
                 </GameRow>

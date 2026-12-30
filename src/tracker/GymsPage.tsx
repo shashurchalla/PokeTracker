@@ -20,7 +20,7 @@ function GymArt({ gym }: { gym: Stop }) {
 const where = (gym: Stop) => gym.town ?? (leaderOf(gym) === gym.name ? undefined : gym.name);
 
 export function GymsPage() {
-  const { run, game, next, beaten, open } = useRun();
+  const { run, game, next, beaten, open, canEdit } = useRun();
   const { beat, unbeat, offer } = useBeatGym();
   const gyms = gymsOf(game);
   const last = gyms.filter((g) => beaten.has(g.id)).at(-1);
@@ -52,7 +52,7 @@ export function GymsPage() {
                 </div>
                 <div>
                   <p className="gym-highest">
-                    <span>{highest ? `Your highest is ${callName(highest)}, level ${highest.level}` : 'No levels logged yet'}</span>
+                    <span>{highest ? `${canEdit ? 'Your highest' : 'The highest'} is ${callName(highest)}, level ${highest.level}` : 'No levels logged yet'}</span>
                     {left !== null && <span className={left < 0 ? 'gym-over' : 'muted'}>{left < 0 ? `${-left} over` : left === 0 ? 'At the cap' : `${left} to go`}</span>}
                   </p>
                   <span className="track track-gold">
@@ -63,12 +63,12 @@ export function GymsPage() {
             ) : (
               <h2>Every gym is beaten</h2>
             )}
-            <div className="button-row">
+            {canEdit && <div className="button-row">
               {next && <Button onClick={() => void beat(next)}>Mark as beaten</Button>}
               <Button kind="outline" disabled={!last} onClick={() => last && void unbeat(last)}>
                 Undo{last && <span className="hidden-text"> {leaderOf(last)}</span>}
               </Button>
-            </div>
+            </div>}
           </section>
         )}
         {(unchecked || game.note) && (

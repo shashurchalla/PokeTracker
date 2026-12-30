@@ -5,7 +5,9 @@ import type { IconName } from '../components/icons';
 import { RunMenu } from '../components/RunMenu';
 import { Title } from '../components/Title';
 import { leaderOf } from '../game/progress';
-import { Link, navigate } from '../router';
+import { account } from '../data/account';
+import { Link, navigate, useAddress } from '../router';
+import { LookingAround, playerColors } from './players';
 import { useRun } from './RunContext';
 import './Layout.css';
 
@@ -39,20 +41,30 @@ interface LayoutProps {
 }
 
 export function Layout({ title, sub, section, back, pill, action, menu, aside, bar, gray, children }: LayoutProps) {
-  const { run, act } = useRun();
+  const { run, act, base, home, me, viewing, players, together, trackerOf, canEdit, isCreator } = useRun();
   const [menuOpen, setMenuOpen] = useState(false);
-  const base = `/run/${run.id}`;
+  const isViewer = me === null;
+  const signedIn = isViewer && account.isLoggedIn();
+  const { parts } = useAddress();
+  // The same page of another player's tracker, unless it's about one Pokémon or attempt.
+  const page = parts.slice(parts[2] === 'with' ? 4 : 2);
+  const samePage = page.length === 1 ? `/${page[0]}` : '';
   const classes = ['tracker', aside && 'tracker-with-aside', bar && 'tracker-with-bar', gray && 'tracker-gray'].filter(Boolean).join(' ');
   return (
     <div className={classes}>
       <nav className="tracker-nav" aria-label="Run">
-        <Link to="/" className="tracker-home">
-          <Icon name="back" /> Your games
-        </Link>
+        {isViewer ? (
+          <span className="tracker-brand">PokéTracker</span>
+        ) : (
+          <Link to="/" className="tracker-home">
+            <Icon name="back" /> Your games
+          </Link>
+        )}
         {LINKS.map((l) => (
           <Link
             key={l.section}
-            to={base + l.path}
+            // Everyone shares the last three, so a friend's tracker leads back to the player's own.
+            to={(!isViewer && ['stats', 'rules', 'attempts'].includes(l.section) ? home : base) + l.path}
             className={l.section === 'gyms' || l.section === 'attempts' ? 'tracker-link tracker-link-more' : 'tracker-link'}
             aria-current={l.section === section ? 'page' : undefined}
           >
@@ -61,37 +73,61 @@ export function Layout({ title, sub, section, back, pill, action, menu, aside, b
             <span className="tracker-long">{l.label}</span>
           </Link>
         ))}
+        {isViewer && (
+          <Link to={signedIn ? '/' : '/login'} className="button tracker-sign-in">
+            {signedIn ? 'Your games' : 'Sign in'}
+          </Link>
+        )}
       </nav>
       <div className="tracker-body">
         <header className="tracker-top">
           <div className="tracker-row">
-            <Link
-              to={back ?? (section === 'map' ? '/' : base)}
+            {!(isViewer && section === 'map' && back === undefined) && <Link
+              to={back ?? (section === 'map' ? (canEdit ? '/' : home) : base)}
               className={back === undefined ? 'icon-button tracker-back tracker-back-phone' : 'icon-button tracker-back'}
               aria-label="Back"
             >
               <Icon name="back" size={26} />
-            </Link>
+            </Link>}
             <div className="tracker-title">
               <Title>{title}</Title>
-              <p>{sub ?? `${run.name}, ${run.game_name}`}</p>
+              <p>{sub ?? `${run.name}, ${canEdit ? run.game_name : 'view only'}`}</p>
             </div>
             {action}
-            {menu && (
+            {isViewer && (
+              <Link to={signedIn ? '/' : '/login'} className="button tracker-sign-in">
+                {signedIn ? 'Your games' : 'Sign in'}
+              </Link>
+            )}
+            {menu && canEdit && (
               <button type="button" className="icon-button" aria-label="Run options" onClick={() => setMenuOpen(true)}>
                 <Icon name="more" size={24} />
               </button>
             )}
           </div>
           {pill && <div className="tracker-pill">{pill}</div>}
+          {isViewer && together && !back && section !== 'stats' && section !== 'rules' && (
+            <nav className="player-pills" aria-label="Player">
+              {players.map((p) => (
+                <Link key={p.id} to={trackerOf(p.id) + samePage} aria-current={p.id === viewing.id ? 'true' : undefined} style={playerColors(players, p.id)}>
+                  {p.display_name}
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
-        <main className="tracker-main">{children}</main>
+        <main className="tracker-main">
+          <LookingAround />
+          {children}
+        </main>
         {aside && <aside className="tracker-aside">{aside}</aside>}
         {bar && !aside && <div className="tracker-bar">{bar}</div>}
       </div>
       {menuOpen && (
         <RunMenu
           run={run}
+          isCreator={isCreator}
+          players={players.length}
           onClose={() => setMenuOpen(false)}
           onChanged={() => void act(async () => {})}
           onDeleted={() => navigate('/', { replace: true })}

@@ -13,12 +13,14 @@ interface RunCardProps {
   look: string;
   picture: ReactNode;
   finished?: boolean;
+  /** Shown when there's more than one. */
+  players?: number;
   place?: string;
   to?: string;
   children?: ReactNode;
 }
 
-export function RunCard({ name, gameName, style, look, picture, finished, place, to, children }: RunCardProps) {
+export function RunCard({ name, gameName, style, look, picture, finished, players = 1, place, to, children }: RunCardProps) {
   return (
     <article className={finished ? 'run-card run-card-finished' : 'run-card'} style={lookColors(lookOf(look))}>
       <div className="run-card-text">
@@ -26,6 +28,7 @@ export function RunCard({ name, gameName, style, look, picture, finished, place,
         <h2>{to ? <Link to={to}>{name}</Link> : name}</h2>
         <span className="tags">
           <span className="tag tag-small">{capital(style)}</span>
+          {players > 1 && <span className="tag tag-small tag-dark">{players} players</span>}
           {finished && (
             <span className="tag tag-small tag-gold">
               <ShapeIcon name="star" size={14} /> Finished

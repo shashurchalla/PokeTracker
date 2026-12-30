@@ -64,7 +64,7 @@ const first = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const keep = (all: { label: string; typed: string }[]) => all.filter((s) => s.typed.length <= LIMITS.search);
 
 export const RUN_TAGS: Tag<RunSummary>[] = [
-  { name: 'style', values: ['normal', 'nuzlocke', 'custom'], of: ({ run }) => [run.play_style] },
+  { name: 'style', values: ['normal', 'nuzlocke', 'linklock', 'custom'], of: ({ run }) => [run.play_style] },
   { name: 'status', values: ['playing', 'finished'], of: ({ run }) => [run.finished_at === null ? 'playing' : 'finished'] },
   { name: 'game', of: ({ run }) => [run.game_name] },
 ];

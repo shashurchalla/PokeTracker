@@ -8,13 +8,14 @@ import { capital, PokemonPicture, typeColors, TypeTags } from '../components/pie
 import { SearchTags } from '../components/SearchTags';
 import { Sheet } from '../components/Sheet';
 import { LIMITS, secondCatch, store } from '../data/store';
-import type { AttemptDetails, Encounter } from '../data/store';
+import type { AttemptDetails, Encounter, NewRuleBreak } from '../data/store';
 import { findPokemon, nameOf, pokedexNo, POKEMON_TAGS, searchPokemon, stageOf } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
 import { isAlive, isCatch, isLastBattle, stopName, leaderOf } from '../game/progress';
 import type { Gym } from '../game/progress';
 import type { Stop } from '../game/games';
 import { Link } from '../router';
+import { PlayerTag, useOthersAt } from './players';
 import { useRun } from './RunContext';
 import './parts.css';
 
@@ -147,8 +148,15 @@ export const LevelField = ({ value, onValue }: { value: string; onValue: (value:
   <Field label="Level" inputMode="numeric" value={value} error={readLevel(value).error} onValue={(v) => onValue(v.replace(/\D/g, '').slice(0, 3))} />
 );
 
+/** Saves which rules the player just broke, where friends can see it. The catch itself is saved already, so a failure here isn't worth stopping for. */
+export async function noteBreaks(keys: readonly string[], broken: Omit<NewRuleBreak, 'rule_key' | 'found_by_app'>) {
+  for (const rule_key of keys) await store.reportBreak({ ...broken, rule_key, found_by_app: true }).catch(() => {});
+}
+
 export function DeathSheet({ encounter, onClose }: { encounter: Encounter; onClose: () => void }) {
-  const { game, spot, act } = useRun();
+  const { game, spot, act, linked } = useRun();
+  const others = useOthersAt(encounter).filter(isAlive);
+  const partners = linked && !encounter.is_extra ? others : [];
   const [foe, setFoe] = useState('');
   const [place, setPlace] = useState(spot ?? encounter.location_id);
   const [busy, setBusy] = useState(false);
@@ -170,15 +178,31 @@ export function DeathSheet({ encounter, onClose }: { encounter: Encounter; onClo
               onClose();
             }}
           >
-            Mark as lost
+            {partners.length > 0 ? 'Mark all as lost' : 'Mark as lost'}
           </Button>
         </>
       }
     >
       <Field label="What knocked it out?" placeholder="For example, Brawly's Makuhita" maxLength={LIMITS.foe} value={foe} onValue={setFoe} />
       <SelectField label="Where?" value={place} options={game.stops.map((s) => ({ value: s.id, label: s.name }))} onValue={setPlace} />
+      {partners.length > 0 && (
+        <section className="linked">
+          <h3>Everyone loses their link</h3>
+          {[encounter, ...partners].map((e) => (
+            <div key={e.id} className="linked-row">
+              <Art mon={monOf(e)} size={54} />
+              <span className="linked-text">
+                <span>
+                  <strong>{callName(e)}</strong> {e === encounter ? 'fainted' : 'lost with it'}
+                </span>
+              </span>
+              <PlayerTag id={e.user_id} />
+            </div>
+          ))}
+        </section>
+      )}
       <p>
-        <strong>{name}</strong> moves to the graveyard. You can undo this from its entry.
+        <strong>{name}</strong> {partners.length > 0 ? 'and its links move' : 'moves'} to the graveyard. You can undo this from its entry.
       </p>
     </Sheet>
   );
@@ -193,7 +217,7 @@ export function useLogMore(locationId: string): string | null {
 
 /** The rest of what happened where this Pokémon was caught, since the map only shows the first catch. */
 export function AlsoHere({ encounter, attempt, readOnly }: { encounter: Encounter; attempt: AttemptDetails; readOnly: boolean }) {
-  const { run, game, act } = useRun();
+  const { game, act, base } = useRun();
   const logMore = useLogMore(encounter.location_id);
   const others = attempt.encounters.filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id);
   const miss = others.find((e) => !isCatch(e));
@@ -203,7 +227,7 @@ export function AlsoHere({ encounter, attempt, readOnly }: { encounter: Encounte
         <div>
           <h2>Also caught here</h2>
           {others.filter(isCatch).map((e) => (
-            <Link key={e.id} className="list-row" to={`/run/${run.id}/pokemon/${e.id}`}>
+            <Link key={e.id} className="list-row" to={`${base}/pokemon/${e.id}`}>
               {callName(e)} {e.nickname && <span className="muted">{nameOf(e.species)}</span>}
             </Link>
           ))}
@@ -212,7 +236,7 @@ export function AlsoHere({ encounter, attempt, readOnly }: { encounter: Encounte
       {!readOnly && (
         <div>
           {logMore && (
-            <Link to={`/run/${run.id}/log/${encounter.location_id}`} className="list-row">
+            <Link to={`${base}/log/${encounter.location_id}`} className="list-row">
               <Icon name="plus" /> {logMore} at {stopName(game, encounter.location_id)}
             </Link>
           )}
@@ -234,12 +258,12 @@ export function useHere() {
 
 /** Marks a gym beaten, and offers to finish the run after the last battle. */
 export function useBeatGym() {
-  const { open, act, game, run } = useRun();
+  const { open, act, game, run, isCreator } = useRun();
   const [offer, setOffer] = useState(false);
   return {
     beat: async (gym: Gym) => {
       const done = await act(() => store.addBadge(open.attempt.id, gym.id));
-      if (done && isLastBattle(game, gym) && run.finished_at === null) setOffer(true);
+      if (done && isLastBattle(game, gym) && isCreator && run.finished_at === null) setOffer(true);
       return done;
     },
     unbeat: (gym: Gym) => act(() => store.removeBadge(open.attempt.id, gym.id)),

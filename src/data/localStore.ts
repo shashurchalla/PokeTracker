@@ -1,16 +1,15 @@
 // Saves everything on this device with IndexedDB. Nothing else in the app touches browser storage.
+import { cleanName, nameProblem } from './accountRules';
 import { checkBackup } from './backup';
 import type { Backup } from './backup';
+import { checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText, fromBase64, invalid, matching, optionalText, refuse, toBase64 } from './checks';
 import { newId } from './ids';
-import { PLAYER_ID } from './player';
-import { wholePicture } from './pictureInfo';
-import { isPlainText } from './plainText';
+import { FIRST_COLOR, PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, secondCatch, StoreError } from './records';
 import type {
   Attempt,
   Badge,
   CustomGame,
-  CustomGameData,
   Death,
   Encounter,
   Position,
@@ -24,7 +23,7 @@ import type {
 import type { Store } from './store';
 
 const DB_NAME = 'poketracker';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 interface SavedThumbnail {
   id: string;
@@ -44,7 +43,10 @@ interface Tables {
   badges: Badge;
   positions: Position;
   thumbnails: SavedThumbnail;
-  preferences: Preferences & { id: 'device' };
+  /** `moved` is set once the runs made here before there were accounts are in one, or the player said not to ask again. */
+  preferences: Preferences & { id: 'device'; moved?: 'yes' | 'no' };
+  /** What the server last said, so it can be read without a connection. */
+  copies: { id: string; value: unknown };
 }
 type TableName = keyof Tables;
 
@@ -61,6 +63,7 @@ const KEYS: Record<TableName, { key: string | string[]; index?: string }> = {
   positions: { key: ['attempt_id', 'user_id'], index: 'attempt_id' },
   thumbnails: { key: 'id' },
   preferences: { key: 'id' },
+  copies: { key: 'id' },
 };
 const ALL_TABLES = Object.keys(KEYS) as TableName[];
 const ATTEMPT_TABLES = ['encounters', 'deaths', 'badges', 'positions'] as const;
@@ -192,65 +195,6 @@ function now(): Timestamp {
   lastTime = Math.max(Date.now(), lastTime + 1);
   return new Date(lastTime).toISOString();
 }
-const refuse = (message: string) => new StoreError('refused', message);
-const invalid = (message: string) => new StoreError('invalid', message);
-const lengthOf = (text: string) => Array.from(text).length;
-
-function cleanText(value: unknown, max: number, what: string): string {
-  if (typeof value !== 'string') throw invalid(`${what} must be text.`);
-  const text = value.trim();
-  if (!text) throw invalid(`${what} can't be empty.`);
-  if (lengthOf(text) > max) throw invalid(`${what} can be up to ${max} characters.`);
-  if (!isPlainText(text)) throw invalid(`${what} has something in it that isn't text.`);
-  return text;
-}
-
-/** Empty text is saved as nothing. */
-function optionalText(value: string | null | undefined, max: number, what: string): string | null {
-  return value == null || (typeof value === 'string' && !value.trim()) ? null : cleanText(value, max, what);
-}
-
-function matching(value: unknown, pattern: RegExp, what: string): string {
-  if (typeof value !== 'string' || !pattern.test(value)) throw invalid(`${what} isn't valid.`);
-  return value;
-}
-
-function checkLevel(level: number | null | undefined): number | null {
-  if (level == null) return null;
-  if (!Number.isInteger(level) || level < LIMITS.minLevel || level > LIMITS.maxLevel) {
-    throw invalid(`Level must be a whole number from ${LIMITS.minLevel} to ${LIMITS.maxLevel}.`);
-  }
-  return level;
-}
-
-function checkYesNo(value: unknown): boolean {
-  if (typeof value !== 'boolean') throw invalid('That has to be yes or no.');
-  return value;
-}
-
-function checkLiving(state: unknown): 'team' | 'box' {
-  if (state !== 'team' && state !== 'box') throw invalid('A Pokémon can only be moved to the team or the box.');
-  return state;
-}
-
-function checkGameData(data: CustomGameData): CustomGameData {
-  if (typeof data !== 'object' || data === null || Array.isArray(data) || !Array.isArray(data.stops)) {
-    throw invalid("This game's data isn't valid.");
-  }
-  const json = JSON.stringify(data);
-  if (new TextEncoder().encode(json).length >= LIMITS.customGameBytes) throw invalid('This game is too large to save.');
-  return JSON.parse(json) as CustomGameData;
-}
-
-function checkRule(runId: string, rule: { rule_key: string; label?: string | null; enabled?: boolean }): RunRule {
-  return {
-    run_id: runId,
-    rule_key: matching(rule.rule_key, PATTERNS.ruleKey, 'That rule'),
-    label: rule.label == null ? null : cleanText(rule.label, LIMITS.ruleLabel, 'A rule'),
-    enabled: rule.enabled ?? true,
-  };
-}
-
 async function findRun(t: Transaction, runId: string): Promise<Run> {
   const run = await t.get('runs', runId);
   if (!run) throw refuse("That run isn't on this device.");
@@ -291,6 +235,10 @@ async function allowedWith(t: Transaction, runId: string, encounter: Encounter) 
   return secondCatch(await t.of('run_rules', runId), here);
 }
 
+const alone = (): never => {
+  throw refuse('Playing with friends needs an account.');
+};
+
 const byTime = (a: { created_at: Timestamp }, b: { created_at: Timestamp }) => a.created_at.localeCompare(b.created_at);
 
 function newProfile(): Profile {
@@ -299,7 +247,7 @@ function newProfile(): Profile {
     username: 'player',
     display_name: 'Player',
     avatar: null,
-    avatar_color: '#FFC94A',
+    avatar_color: FIRST_COLOR,
     created_at: now(),
   };
 }
@@ -332,16 +280,6 @@ const BACKUP_TABLES = [
   'positions',
 ] as const;
 
-function toBase64(data: ArrayBuffer): string {
-  let text = '';
-  for (const byte of new Uint8Array(data)) text += String.fromCharCode(byte);
-  return btoa(text);
-}
-
-function fromBase64(text: string): ArrayBuffer {
-  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
-}
-
 // ---------------------------------------------------------------- store
 
 export function createLocalStore(): Store {
@@ -358,7 +296,9 @@ export function createLocalStore(): Store {
         const profile = await t.get('profiles', PLAYER_ID);
         if (!profile) throw new Error('The player is missing.');
         if (changes.display_name !== undefined) {
-          profile.display_name = cleanText(changes.display_name, LIMITS.displayName, 'Your name');
+          const problem = nameProblem(changes.display_name);
+          if (problem) throw invalid(problem);
+          profile.display_name = cleanName(changes.display_name);
         }
         if (changes.avatar !== undefined) {
           profile.avatar = changes.avatar === null ? null : matching(changes.avatar, PATTERNS.avatar, 'That picture');
@@ -399,7 +339,7 @@ export function createLocalStore(): Store {
               t.get('positions', [attempt.id, PLAYER_ID]),
               t.of('badges', attempt.id),
             ]);
-            return { run, member, attempt, position: position ?? null, badges: badges.map((b) => b.gym_id) };
+            return { run, member, attempt, position: position ?? null, badges: badges.map((b) => b.gym_id), players: 1 };
           }),
         );
       }),
@@ -413,13 +353,15 @@ export function createLocalStore(): Store {
           t.of('attempts', runId),
         ]);
         attempts.sort((a, b) => a.number - b.number);
-        return { run, members, rules, attempts };
+        const profile = await t.get('profiles', PLAYER_ID);
+        if (!profile) throw new Error('The player is missing.');
+        const { id, display_name, avatar, avatar_color } = profile;
+        return { run, members, rules, attempts, players: [{ id, display_name, avatar, avatar_color }], me: id, share: null };
       }),
 
     createRun: (input) =>
       write(async (t) => {
-        if (input.play_style === 'linklock') throw refuse("Linklocks aren't available yet.");
-        if (!['normal', 'nuzlocke', 'custom'].includes(input.play_style)) throw invalid("That play style isn't valid.");
+        checkRunStyle(input.play_style);
         const id = newId();
         let game: Pick<Run, 'game_id' | 'game_name' | 'game_data'>;
         if (input.custom_game !== undefined) {
@@ -434,8 +376,7 @@ export function createLocalStore(): Store {
             game_data: null,
           };
         }
-        const rules = input.rules.map((rule) => checkRule(id, rule));
-        if (new Set(rules.map((r) => r.rule_key)).size !== rules.length) throw invalid('A rule is listed twice.');
+        const rules = checkRules(id, input.rules);
 
         await t.add('runs', {
           id,
@@ -461,22 +402,17 @@ export function createLocalStore(): Store {
         if (changes.thumbnail !== undefined) {
           run.thumbnail = matching(changes.thumbnail, PATTERNS.thumbnail, 'That thumbnail');
         }
-        if (changes.finished_at !== undefined) {
-          if (changes.finished_at !== null && Number.isNaN(Date.parse(changes.finished_at))) {
-            throw invalid("That date isn't valid.");
-          }
-          run.finished_at = changes.finished_at;
-        }
+        if (changes.finished_at !== undefined) run.finished_at = checkFinished(changes.finished_at);
         await t.put('runs', run);
         if (run.thumbnail !== before) await dropThumbnail(t, before);
       }),
 
-    setSortOrder: (runId, sortOrder) =>
+    setRunOrder: (runIds) =>
       write(async (t) => {
-        const member = await t.get('run_members', [runId, PLAYER_ID]);
-        if (!member) throw refuse("That run isn't on this device.");
-        if (!Number.isFinite(sortOrder)) throw invalid("That order isn't valid.");
-        await t.put('run_members', { ...member, sort_order: sortOrder });
+        for (const [i, runId] of runIds.entries()) {
+          const member = await t.get('run_members', [runId, PLAYER_ID]);
+          if (member) await t.put('run_members', { ...member, sort_order: i + 1 });
+        }
       }),
 
     duplicateRun: (runId, withProgress) =>
@@ -563,7 +499,7 @@ export function createLocalStore(): Store {
           t.of('positions', attemptId),
         ]);
         badges.sort((a, b) => a.beaten_at.localeCompare(b.beaten_at));
-        return { attempt, encounters: encounters.sort(byTime), deaths: deaths.sort(byTime), badges, positions };
+        return { attempt, encounters: encounters.sort(byTime), deaths: deaths.sort(byTime), badges, positions, breaks: [] };
       }),
 
     startAttempt: (runId, endNote) =>
@@ -726,6 +662,18 @@ export function createLocalStore(): Store {
         });
       }),
 
+    // One player on one device, so there's nobody to play with or to show a run to.
+    listInvites: async () => [],
+    sendInvite: async () => alone(),
+    respondInvite: async () => alone(),
+    countWaiting: async () => 0,
+    setSharing: async () => alone(),
+    viewShared: async () => null,
+    reportBreak: async () => alone(),
+    deleteBreak: async () => alone(),
+    watchRun: () => () => {},
+    watchInvites: () => () => {},
+
     listCustomGames: () =>
       read(async (t) => (await t.all('custom_games')).sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
 
@@ -754,11 +702,7 @@ export function createLocalStore(): Store {
     deleteCustomGame: (gameId) => write((t) => t.delete('custom_games', gameId)),
 
     saveThumbnail: async (picture) => {
-      if (!/^image\/(webp|jpeg|png)$/.test(picture.type)) throw invalid("That picture can't be used.");
-      if (picture.size > LIMITS.thumbnailBytes) throw invalid('That picture is too large.');
-      const data = await picture.arrayBuffer();
-      const info = wholePicture(new Uint8Array(data));
-      if (info?.type !== picture.type || Math.max(info.width, info.height) > LIMITS.thumbnailSide) throw invalid("That picture can't be used.");
+      const data = await checkPicture(picture);
       const id = `image:${PLAYER_ID}/${newId()}.webp`;
       await write((t) => t.add('thumbnails', { id, type: picture.type, data }));
       return id;
@@ -788,6 +732,7 @@ export function createLocalStore(): Store {
         for (const name of BACKUP_TABLES) for (const row of backup[name]) await t.add(name, row);
         for (const { id, type, data } of backup.thumbnails) await t.add('thumbnails', { id, type, data: fromBase64(data) });
       });
+      return { added: backup.runs.length, already: 0 };
     },
 
     deleteEverything: () =>
@@ -797,3 +742,58 @@ export function createLocalStore(): Store {
       }),
   };
 }
+
+/** Keeps the player logged in on this device. Works, for as long as the page is open, even where saving is blocked. */
+const LOGIN = 'poketracker-login';
+const inMemory = new Map<string, string>();
+const orElse = <T>(work: () => T, otherwise: () => T): T => {
+  try {
+    return work();
+  } catch {
+    return otherwise();
+  }
+};
+export const savedLogin = {
+  key: LOGIN,
+  getItem: (key: string) => orElse(() => localStorage.getItem(key), () => null) ?? inMemory.get(key) ?? null,
+  setItem: (key: string, value: string) => orElse(() => localStorage.setItem(key, value), () => void inMemory.set(key, value)),
+  removeItem(key: string) {
+    inMemory.delete(key);
+    orElse(() => localStorage.removeItem(key), () => {});
+  },
+  /** Whether there's a login to use. A damaged one counts as none. */
+  exists: () =>
+    orElse(
+      () => {
+        const login = JSON.parse(savedLogin.getItem(LOGIN) ?? 'null') as Record<string, unknown> | null;
+        return typeof login?.access_token === 'string' && typeof login.refresh_token === 'string';
+      },
+      () => false,
+    ),
+  clear: () => savedLogin.removeItem(LOGIN),
+  userId: () => orElse(() => (JSON.parse(savedLogin.getItem(LOGIN) ?? 'null') as { user?: { id?: string } } | null)?.user?.id ?? null, () => null),
+};
+
+/**
+ * The copies of one player's online runs. Saving a copy may fail without anyone needing to know. They're never
+ * shown to another account, and logging out clears them.
+ */
+export const copies = {
+  get: (who: string, key: string): Promise<unknown> => read(async (t) => (await t.get('copies', `${who} ${key}`))?.value).catch(() => undefined),
+  keep: (who: string, key: string, value: unknown): Promise<void> =>
+    write(async (t) => {
+      // They may have logged out while this was on its way.
+      if (savedLogin.userId() === who) await t.put('copies', { id: `${who} ${key}`, value });
+    }).catch(() => {}),
+  clear: (): Promise<void> => write((t) => t.clear('copies')).catch(() => {}),
+};
+
+/** Whether the runs made here before there were accounts still need a home. */
+export const movedRuns = {
+  get: () => read(async (t) => (await t.get('preferences', 'device'))?.moved ?? null),
+  set: (moved: 'yes' | 'no') =>
+    write(async (t) => {
+      const saved = await t.get('preferences', 'device');
+      await t.put('preferences', { theme: 'dark', sort: 'recent', ...saved, id: 'device', moved });
+    }),
+};

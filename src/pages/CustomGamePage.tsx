@@ -14,11 +14,18 @@ import type { Stop } from '../game/checkGame';
 import { readList } from '../game/pasteList';
 import { plural } from '../game/progress';
 import { navigate } from '../router';
+import { PlainRoute } from './SharedGame';
 import './CustomGamePage.css';
 
 export function CustomGamePage({ id }: { id: string | null }) {
-  const load = useCallback(async () => (id === null ? null : ((await store.listCustomGames()).find((g) => g.id === id) ?? 'missing')), [id]);
+  const load = useCallback(async () => {
+    if (id === null) return null;
+    const [games, profile] = await Promise.all([store.listCustomGames(), store.getProfile()]);
+    const found = games.find((g) => g.id === id);
+    return found ? { ...found, mine: found.owner_id === profile.id } : 'missing';
+  }, [id]);
   const game = useLoad(load);
+  if (game.status === 'ready' && game.data !== 'missing' && game.data?.mine === false) return <PlainRoute game={game.data} />;
   if (game.status === 'ready' && game.data !== 'missing') return <Editor saved={game.data} />;
   return (
     <div className="page page-medium">
@@ -32,7 +39,7 @@ export function CustomGamePage({ id }: { id: string | null }) {
   );
 }
 
-const stopsOf = (saved: CustomGame | null): Stop[] => {
+export const stopsOf = (saved: CustomGame | null): Stop[] => {
   if (!saved) return [];
   const { source_id: _source, ...data } = saved.data;
   return checkGame(data).stops;
