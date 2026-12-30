@@ -1,0 +1,18 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 24px;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.button-main { background: var(--red); }
+.button-outline { background: none; border-color: var(--outline); }
+.button-quiet { background: var(--raised); }
+.button:disabled { background: var(--panel); border-color: var(--line); color: var(--text-muted); cursor: not-allowed; }

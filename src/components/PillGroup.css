@@ -1,0 +1,14 @@
+.pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.pill { position: relative; display: grid; }
+.pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pill span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  font-weight: 500;
+}
+.pill input:checked + span { background: var(--text); color: var(--ink); }
+.pill input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }

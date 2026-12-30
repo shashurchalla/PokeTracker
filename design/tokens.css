@@ -1,0 +1,62 @@
+/* PokéTracker design tokens. */
+:root {
+  color-scheme: dark;
+  --font: 'Poppins', system-ui, sans-serif;
+
+  /* surfaces */
+  --bg: #1A1D29;
+  --panel: #242836;
+  --raised: #363C50;        /* quiet buttons, unselected pills, tracks */
+  --lost: #4E546A;          /* lost, missed and turned-off art panels */
+  --line: #4A5069;          /* borders and the route ahead */
+  --line-soft: #363C50;
+  --outline: #6D7592;       /* outlined buttons */
+
+  /* text */
+  --text: #F5F6FA;
+  --text-soft: #D6DAE6;
+  --text-muted: #C6CBDB;
+  --ink: #11131B;           /* text on any bright color */
+  --field: #FFFFFF;
+  --placeholder: #555B6E;   /* on white fields */
+
+  /* brand and states */
+  --red: #C92A2E;           /* headers and the main button */
+  --red-line: #E8484C;      /* the route so far */
+  --red-text: #FF8A8D;      /* active tab, over the cap */
+  --gold: #FFC94A;          /* finished, level caps, notification dot, focus ring */
+  --gold-panel: #B98A2B;    /* a beaten gym on the map */
+  --gold-tint: #3A3428;
+  --good: #63BB5B;
+
+  /* players, by the order they joined. Tag is for name tags, chart is for graph bars. */
+  --player-1-tag: #FFC94A;  --player-1-chart: #C99410;
+  --player-2-tag: #F59AC0;  --player-2-chart: #D55181;
+  --player-3-tag: #7FD0FF;  --player-3-chart: #3E95DB;
+
+  /* corners */
+  --r-card: 16px;
+  --r-panel: 20px;
+  --r-sheet: 28px;
+  --r-pill: 999px;
+
+  /* Pokémon types: strong color for tags and art panels, tint for the card behind */
+  --type-normal: #9199A1;  --type-normal-tint: #30343F;
+  --type-fire: #F0803C;  --type-fire-tint: #45342D;
+  --type-water: #5090D6;  --type-water-tint: #26364D;
+  --type-grass: #55A84D;  --type-grass-tint: #2A3C30;
+  --type-electric: #E3BC3A;  --type-electric-tint: #403928;
+  --type-ice: #73CEC0;  --type-ice-tint: #2B3F42;
+  --type-fighting: #E0607F;  --type-fighting-tint: #42303C;
+  --type-poison: #BC84D6;  --type-poison-tint: #3A3049;
+  --type-ground: #D97746;  --type-ground-tint: #43332D;
+  --type-flying: #8FA8DD;  --type-flying-tint: #2F384D;
+  --type-psychic: #F97176;  --type-psychic-tint: #42303A;
+  --type-bug: #90C12C;  --type-bug-tint: #303D2A;
+  --type-rock: #C7B78B;  --type-rock-tint: #3C3930;
+  --type-ghost: #8C86D6;  --type-ghost-tint: #2F2F49;
+  --type-dragon: #6B9BE8;  --type-dragon-tint: #2A374E;
+  --type-dark: #8B8EA3;  --type-dark-tint: #2E313F;
+  --type-steel: #6FA3B8;  --type-steel-tint: #2B3A46;
+  --type-fairy: #EC8FE6;  --type-fairy-tint: #433349;
+}

@@ -1,0 +1,16 @@
+# Ignore everything, then allow only what the site needs.
+/*
+!/.gitignore
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/vercel.json
+!/src/
+!/public/
+!/design/
+/design/*
+!/design/tokens.css
+.env
+.env.*
