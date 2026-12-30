@@ -69,4 +69,4 @@ const offline = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [react(), offline()], preview: { headers } });
+export default defineConfig({ plugins: [react(), offline()], server: { hmr: { overlay: false } }, preview: { headers } });

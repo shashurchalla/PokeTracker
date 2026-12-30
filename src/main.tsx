@@ -4,13 +4,19 @@ import './styles/fonts.css';
 import '../design/tokens.css';
 import './styles/base.css';
 import { App } from './App';
+import { ErrorCatcher } from './components/ErrorPage';
 import { store } from './data/store';
 import { showTheme } from './theme';
 
+// React writes every crash to the browser's console, details included. The live site keeps them to itself.
+const quiet = import.meta.env.PROD ? { onCaughtError: () => {}, onUncaughtError: () => {}, onRecoverableError: () => {} } : {};
+
 const start = () =>
-  createRoot(document.getElementById('root')!).render(
+  createRoot(document.getElementById('root')!, quiet).render(
     <StrictMode>
-      <App />
+      <ErrorCatcher>
+        <App />
+      </ErrorCatcher>
     </StrictMode>,
   );
 

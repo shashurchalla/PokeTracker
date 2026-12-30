@@ -63,6 +63,20 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
   // Shows the newest press or typing, even while it's still being saved.
   const shown = saving.current > 0 ? level.current : encounter.level;
 
+  // The same for its name.
+  const name = useRef(encounter.nickname);
+  const naming = useRef(0);
+  const [typingName, setTypingName] = useState<string | null>(null);
+  const typeName = (typed: string) => {
+    setTypingName(typed);
+    const to = typed.trim() || null;
+    if (to === (naming.current > 0 ? name.current : encounter.nickname)) return;
+    name.current = to;
+    naming.current++;
+    void act(() => store.updateEncounter(encounter.id, { nickname: to })).then(() => naming.current--);
+  };
+  const shownName = (naming.current > 0 ? name.current : encounter.nickname) ?? '';
+
   const back = readOnly ? `/run/${run.id}/attempt/${attempt.attempt.id}?at=${encounter.location_id}` : `/run/${run.id}?at=${encounter.location_id}`;
   const top = cap ?? LIMITS.maxLevel;
   const bar = canChange ? (
@@ -135,6 +149,11 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
             )}
           </div>
         </div>
+        {canChange && (
+          <div onBlur={() => setTypingName(null)}>
+            <Field label="Nickname" placeholder="Give it a name" maxLength={LIMITS.nickname} value={typingName ?? shownName} onValue={typeName} />
+          </div>
+        )}
         <div className="entry-level">
           {canChange && (
             <button type="button" className="entry-step" aria-label="Level down" disabled={shown === null || shown <= LIMITS.minLevel} onClick={() => step(-1)}>

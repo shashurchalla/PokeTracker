@@ -1,0 +1,4 @@
+.oops { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 24px; text-align: center; }
+.oops h1 { font-size: 28px; }
+.oops p { margin: 0; color: var(--text-muted); }
+.oops .button-row { width: 100%; margin-top: 10px; }

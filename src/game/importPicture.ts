@@ -1,5 +1,5 @@
 import { pictureInfo } from '../data/pictureInfo';
-import { LIMITS } from '../data/store';
+import { LIMITS, StoreError } from '../data/store';
 
 const DAMAGED = "That picture couldn't be opened. It may be damaged.";
 
@@ -22,15 +22,15 @@ function isWhole(bytes: Uint8Array, type: string): boolean {
 
 /** Lets only a PNG or JPEG through, before any of it is opened. Throws an error written for players. */
 export async function readPicture(file: File): Promise<Blob> {
-  if (file.size > LIMITS.pictureFileBytes) throw new Error('That picture is too large. Pick one up to 10 MB.');
+  if (file.size > LIMITS.pictureFileBytes) throw new StoreError('invalid', 'That picture is too large. Pick one up to 10 MB.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const info = pictureInfo(bytes);
   if (!['image/png', 'image/jpeg'].includes(file.type) || !info || info.type === 'image/webp') {
-    throw new Error("That file can't be used. Pick a PNG or JPEG picture.");
+    throw new StoreError('invalid', "That file can't be used. Pick a PNG or JPEG picture.");
   }
   // A small file can open into a picture big enough to freeze the device.
-  if (info.width * info.height > LIMITS.picturePixels) throw new Error('That picture is too large. Try a smaller one.');
-  if (!isWhole(bytes, info.type)) throw new Error(DAMAGED);
+  if (info.width * info.height > LIMITS.picturePixels) throw new StoreError('invalid', 'That picture is too large. Try a smaller one.');
+  if (!isWhole(bytes, info.type)) throw new StoreError('invalid', DAMAGED);
   return new Blob([bytes], { type: info.type });
 }
 
@@ -47,10 +47,10 @@ export async function importPicture(file: File): Promise<Blob> {
     const image = new Image();
     image.src = url;
     await image.decode().catch(() => {
-      throw new Error(DAMAGED);
+      throw new StoreError('invalid', DAMAGED);
     });
     const { naturalWidth: width, naturalHeight: height } = image;
-    if (!width || !height) throw new Error(DAMAGED);
+    if (!width || !height) throw new StoreError('invalid', DAMAGED);
     const scale = Math.min(1, LIMITS.thumbnailSide / Math.max(width, height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
@@ -61,7 +61,7 @@ export async function importPicture(file: File): Promise<Blob> {
     let picture = await draw(canvas, 'image/webp');
     // Safari can't write WebP and gives a PNG instead, which can be much larger.
     if (picture?.type !== 'image/webp') picture = await draw(canvas, 'image/jpeg');
-    if (!picture) throw new Error("That picture couldn't be used. Try another.");
+    if (!picture) throw new StoreError('invalid', "That picture couldn't be used. Try another.");
     return picture;
   } finally {
     URL.revokeObjectURL(url);

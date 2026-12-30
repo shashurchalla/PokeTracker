@@ -12,9 +12,21 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>PokéTracker</title>
+    <style>
+      .not-opened { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100vh; padding: 24px; font-family: Poppins, system-ui, sans-serif; text-align: center; visibility: hidden; animation: not-opened 0s 8s forwards; }
+      .not-opened a { padding: 14px 32px; border-radius: 27px; background: #C92A2E; color: #fff; font-weight: 600; text-decoration: none; }
+      @keyframes not-opened { to { visibility: visible; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The app replaces this when it opens. It only appears if that doesn't happen. -->
+      <main class="not-opened">
+        <h1>Oops, something went wrong</h1>
+        <p>The app didn't open. Check your connection and try again.</p>
+        <a href="">Try again</a>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

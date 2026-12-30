@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { store } from '../data/store';
+import { store, StoreError } from '../data/store';
 import { importPicture } from '../game/importPicture';
 import { LOOKS } from '../game/looks';
 import { Icon } from './icons';
@@ -35,7 +35,7 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
     try {
       onValue(await importPicture(file));
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "That picture couldn't be used.");
+      setProblem(error instanceof StoreError ? error.message : "That picture couldn't be used.");
     }
   };
 
