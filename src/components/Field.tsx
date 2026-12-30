@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
+import { LIMITS } from '../data/store';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import './Field.css';
@@ -26,6 +27,7 @@ export function Field({ label, value, onValue, hint, error, icon, hideLabel, ...
         {icon && <Icon name={icon} />}
         <input
           autoComplete="off"
+          maxLength={LIMITS.search}
           {...rest}
           id={id}
           value={value}
@@ -54,15 +56,16 @@ interface AreaProps {
   value: string;
   onValue: (value: string) => void;
   placeholder?: string;
+  maxLength: number;
 }
 
 /** Several lines of plain text. */
-export function AreaField({ label, value, onValue, placeholder }: AreaProps) {
+export function AreaField({ label, value, onValue, placeholder, maxLength }: AreaProps) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => onValue(e.target.value)} />
+      <textarea id={id} value={value} placeholder={placeholder} maxLength={maxLength} spellCheck={false} onChange={(e) => onValue(e.target.value)} />
     </div>
   );
 }

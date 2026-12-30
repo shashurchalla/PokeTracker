@@ -3,7 +3,8 @@ import { checkBackup } from './backup';
 import type { Backup } from './backup';
 import { newId } from './ids';
 import { PLAYER_ID } from './player';
-import { LIMITS, PATTERNS, StoreError } from './records';
+import { pictureInfo } from './pictureInfo';
+import { LIMITS, PATTERNS, secondCatch, StoreError } from './records';
 import type {
   Attempt,
   Badge,
@@ -220,6 +221,11 @@ function checkLevel(level: number | null | undefined): number | null {
   return level;
 }
 
+function checkYesNo(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw invalid('That has to be yes or no.');
+  return value;
+}
+
 function checkLiving(state: unknown): 'team' | 'box' {
   if (state !== 'team' && state !== 'box') throw invalid('A Pokémon can only be moved to the team or the box.');
   return state;
@@ -269,11 +275,18 @@ async function checkTeamRoom(t: Transaction, attemptId: string, exceptId?: strin
   if (team.length >= LIMITS.teamSize) throw refuse('Your team is full.');
 }
 
+async function isLogged(t: Transaction, attemptId: string, locationId: string): Promise<boolean> {
+  return (await t.of('encounters', attemptId)).some((e) => e.location_id === locationId && !e.is_extra);
+}
+
 async function checkLocationFree(t: Transaction, attemptId: string, locationId: string): Promise<void> {
-  const encounters = await t.of('encounters', attemptId);
-  if (encounters.some((e) => e.location_id === locationId && !e.is_extra)) {
-    throw refuse('You already logged this location.');
-  }
+  if (await isLogged(t, attemptId, locationId)) throw refuse('You already logged this location.');
+}
+
+/** What the run's rules still allow at this encounter's location, next to everything else there. */
+async function allowedWith(t: Transaction, runId: string, encounter: Encounter) {
+  const here = (await t.of('encounters', encounter.attempt_id)).filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id);
+  return secondCatch(await t.of('run_rules', runId), here);
 }
 
 const byTime = (a: { created_at: Timestamp }, b: { created_at: Timestamp }) => a.created_at.localeCompare(b.created_at);
@@ -567,7 +580,7 @@ export function createLocalStore(): Store {
 
     addEncounter: (input) =>
       write(async (t) => {
-        await openAttempt(t, input.attempt_id);
+        const attempt = await openAttempt(t, input.attempt_id);
         const encounter: Encounter = {
           id: newId(),
           attempt_id: input.attempt_id,
@@ -576,14 +589,18 @@ export function createLocalStore(): Store {
           species: matching(input.species, PATTERNS.species, 'That Pokémon'),
           nickname: optionalText(input.nickname, LIMITS.nickname, 'A nickname'),
           level: checkLevel(input.level),
-          is_shiny: input.is_shiny ?? false,
-          is_extra: input.is_extra ?? false,
+          is_shiny: checkYesNo(input.is_shiny ?? false),
+          is_extra: checkYesNo(input.is_extra ?? false),
           state: checkLiving(input.state ?? 'box'),
           death_id: null,
           released_by: null,
           created_at: now(),
         };
         if (!encounter.is_extra) await checkLocationFree(t, encounter.attempt_id, encounter.location_id);
+        else encounter.is_extra = await isLogged(t, encounter.attempt_id, encounter.location_id);
+        const allowed = await allowedWith(t, attempt.run_id, encounter);
+        if (allowed === 'none') throw refuse('"First encounter" is on, so this location is used up.');
+        if (allowed === 'shiny' && !encounter.is_shiny) throw refuse('"First encounter" is on, so only a shiny can be added here.');
         if (encounter.state === 'team') await checkTeamRoom(t, encounter.attempt_id);
         await t.add('encounters', encounter);
         return encounter.id;
@@ -599,7 +616,15 @@ export function createLocalStore(): Store {
           encounter.nickname = optionalText(changes.nickname, LIMITS.nickname, 'A nickname');
         }
         if (changes.level !== undefined) encounter.level = checkLevel(changes.level);
-        if (changes.is_shiny !== undefined) encounter.is_shiny = changes.is_shiny;
+        if (changes.is_shiny !== undefined) {
+          const wasShiny = encounter.is_shiny;
+          encounter.is_shiny = checkYesNo(changes.is_shiny);
+          if (wasShiny && !encounter.is_shiny) {
+            const attempt = await openAttempt(t, encounter.attempt_id);
+            if ((await allowedWith(t, attempt.run_id, encounter)) === 'shiny') throw refuse('This has to stay shiny, because its location already has an ordinary encounter.');
+            encounter.is_extra &&= await isLogged(t, encounter.attempt_id, encounter.location_id);
+          }
+        }
         if (changes.state !== undefined) encounter.state = checkLiving(changes.state);
         if (encounter.state === 'team') await checkTeamRoom(t, encounter.attempt_id, encounter.id);
         await t.put('encounters', encounter);
@@ -730,6 +755,8 @@ export function createLocalStore(): Store {
       if (!/^image\/(webp|jpeg|png)$/.test(picture.type)) throw invalid("That picture can't be used.");
       if (picture.size > LIMITS.thumbnailBytes) throw invalid('That picture is too large.');
       const data = await picture.arrayBuffer();
+      const info = pictureInfo(new Uint8Array(data));
+      if (info?.type !== picture.type || Math.max(info.width, info.height) > LIMITS.thumbnailSide) throw invalid("That picture can't be used.");
       const id = `image:${PLAYER_ID}/${newId()}.webp`;
       await write((t) => t.add('thumbnails', { id, type: picture.type, data }));
       return id;
@@ -749,6 +776,8 @@ export function createLocalStore(): Store {
         const thumbnails = (await t.all('thumbnails')).map(({ id, type, data }) => ({ id, type, data: toBase64(data) }));
         return JSON.stringify({ app: 'poketracker', version: 1, saved_at: now(), ...Object.fromEntries(tables), thumbnails });
       }),
+
+    checkBackup: async (text) => void checkBackup(text),
 
     restoreBackup: async (text) => {
       const backup: Backup = checkBackup(text);

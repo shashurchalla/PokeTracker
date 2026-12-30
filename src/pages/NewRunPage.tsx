@@ -3,6 +3,7 @@ import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { GameRow } from '../components/GameRow';
 import { Icon } from '../components/icons';
+import { SearchTags } from '../components/SearchTags';
 import type { IconName } from '../components/icons';
 import { capital, lookColors, TopBar } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
@@ -14,7 +15,7 @@ import { LIMITS, store } from '../data/store';
 import type { PlayStyle } from '../data/store';
 import { useAction } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
-import { customGameInfo, fullName, GAMES, searchGames } from '../game/games';
+import { customGameInfo, fullName, GAME_TAGS, GAMES, searchGames } from '../game/games';
 import type { GameInfo } from '../game/games';
 import type { Look } from '../game/looks';
 import { startingRules } from '../game/rules';
@@ -104,6 +105,7 @@ export function NewRunPage() {
             <>
               <Field label="Name" placeholder="Give this run a name" maxLength={LIMITS.runName} value={name} onValue={setName} />
               <Field label="Pokémon game" type="search" placeholder="Search games or regions" value={search} onValue={setSearch} />
+              <SearchTags tags={GAME_TAGS} value={search} onValue={setSearch} />
               <PillGroup label="Kind of game" options={KINDS} value={kind} onValue={setKind} />
               {game && !matches.includes(game) && <p className="muted">Picked: {fullName(game)}</p>}
               {custom.status === 'failed' && <p className="muted">Your custom games didn't load. {custom.message}</p>}
@@ -155,7 +157,7 @@ export function NewRunPage() {
           )}
           {step === 2 && (
             <>
-              <p className="muted">Rules are reminders. The app points out when one is about to be broken, and never stops you. You can change them later.</p>
+              <p className="muted">The app holds you to First encounter. The other rules are reminders, so it points out when one is about to be broken and lets you carry on. You can change them later.</p>
               <RuleSwitches choices={rules} onChoices={setRules} />
             </>
           )}

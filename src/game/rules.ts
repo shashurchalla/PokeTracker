@@ -1,4 +1,5 @@
 import type { IconName } from '../components/icons';
+import { secondCatch } from '../data/store';
 import type { Encounter, PlayStyle, RunRule } from '../data/store';
 import { isCatch } from './progress';
 import { findPokemon } from './pokemon';
@@ -15,11 +16,11 @@ export interface RuleInfo {
   found: boolean;
 }
 
-/** Rules are listed, never enforced. */
+/** All are reminders apart from "First encounter", which the store holds players to. See `secondCatch`. */
 export const RULES: RuleInfo[] = [
-  { key: 'first', name: 'First encounter', kind: 'Catching', text: 'You get one catch at each location.', icon: 'pin', found: true },
+  { key: 'first', name: 'First encounter', kind: 'Catching', text: 'You get one catch at each location. The app holds you to this one.', icon: 'pin', found: true },
   { key: 'dupes', name: 'Skip duplicates', kind: 'Catching', text: 'Already own it? Try that location again.', icon: 'copy', found: true },
-  { key: 'shiny', name: 'Shinies exempt', kind: 'Catching', text: 'You can always catch a shiny.', icon: 'sparkle', found: false },
+  { key: 'shiny', name: 'Shinies exempt', kind: 'Catching', text: "You can always catch a shiny. It doesn't use up your encounter.", icon: 'sparkle', found: false },
   { key: 'nick', name: 'Nicknames', kind: 'Catching', text: 'Every catch gets a name.', icon: 'tag', found: true },
   { key: 'faint', name: 'Fainted is lost', kind: 'Battling', text: 'A fainted Pokémon goes to the graveyard.', icon: 'grave', found: false },
   { key: 'cap', name: 'Level caps', kind: 'Battling', text: "Stay at or under the next gym leader's top level.", icon: 'levelCap', found: true },
@@ -48,7 +49,8 @@ export function brokenRules(mon: Catch, encounters: readonly Encounter[], rules:
   const on = new Set(rules.filter((r) => r.enabled).map((r) => r.rule_key));
   const exempt = mon.is_shiny && on.has('shiny');
   const found: { key: string; reason: string }[] = [];
-  if (on.has('first') && mon.is_extra && !exempt) {
+  const here = encounters.filter((e) => e.location_id === mon.location_id && e.id !== mon.id);
+  if (mon.is_extra && !exempt && secondCatch(rules, here) !== 'any') {
     found.push({ key: 'first', reason: 'This is a second catch at one location.' });
   }
   if (on.has('dupes') && mon.species !== null && !exempt) {

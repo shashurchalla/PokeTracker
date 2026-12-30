@@ -1,5 +1,6 @@
 // Checks a backup file as strictly as if a stranger had written it. Anything unexpected refuses the whole file.
 import { checkGame } from '../game/checkGame';
+import { pictureInfo } from './pictureInfo';
 import { PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, StoreError } from './records';
 import type { Attempt, Badge, CustomGame, Death, Encounter, Position, Profile, Run, RunMember, RunRule } from './records';
@@ -18,8 +19,6 @@ export interface Backup {
   thumbnails: { id: string; type: string; data: string }[];
 }
 
-const MAX_CHARACTERS = 60_000_000;
-
 type Check = (value: unknown) => boolean;
 const text = (min: number, max: number): Check => (v) =>
   typeof v === 'string' && v.trim().length >= min && Array.from(v).length <= max;
@@ -36,7 +35,7 @@ const gameData: Check = (v) => {
   try {
     const { source_id: source, ...game } = v as Record<string, unknown>;
     checkGame(game);
-    return source === undefined || uuid(source);
+    return (source === undefined || uuid(source)) && JSON.stringify(v).length < LIMITS.customGameBytes;
   } catch {
     return false;
   }
@@ -118,7 +117,7 @@ function unique(keys: string[]) {
 }
 
 export function checkBackup(file: string): Backup {
-  need(file.length <= MAX_CHARACTERS);
+  need(file.length <= LIMITS.backupBytes);
   let value: Record<string, unknown>;
   try {
     value = JSON.parse(file) as Record<string, unknown>;
@@ -126,6 +125,7 @@ export function checkBackup(file: string): Backup {
     throw refuse();
   }
   need(typeof value === 'object' && value !== null && value.app === 'poketracker' && value.version === 1);
+  need(time(value.saved_at));
   const names = Object.keys(SHAPES) as (keyof Backup)[];
   need(Object.keys(value).every((k) => ['app', 'version', 'saved_at', ...names].includes(k)));
   for (const name of names) {
@@ -160,6 +160,10 @@ export function checkBackup(file: string): Backup {
   need(b.runs.every((r) => (r.game_id === 'custom') === (r.game_data !== null)));
   need(b.runs.every((r) => !r.thumbnail.startsWith('image:') || pictures.has(r.thumbnail)));
   need(b.thumbnails.every((t) => t.id.startsWith('image:')));
+  for (const { type, data } of b.thumbnails) {
+    const info = pictureInfo(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+    need(info?.type === type && Math.max(info.width, info.height) <= LIMITS.thumbnailSide);
+  }
 
   const deaths = new Map(b.deaths.map((d) => [d.id, d]));
   const encounters = new Map(b.encounters.map((e) => [e.id, e]));

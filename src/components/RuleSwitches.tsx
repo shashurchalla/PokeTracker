@@ -36,7 +36,7 @@ export function RuleSwitches({ choices, onChoices }: { choices: RuleChoice[]; on
         <div key={rule.key} className="rule-switch">
           <Switch
             label={rule.name}
-            hint={rule.found ? `${rule.text} Checked by the app.` : rule.text}
+            hint={rule.found && rule.key !== 'first' ? `${rule.text} Checked by the app.` : rule.text}
             checked={choices.find((c) => c.rule_key === rule.key)?.enabled ?? false}
             onChecked={(on) => set(rule.key, on)}
           />

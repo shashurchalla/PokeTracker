@@ -81,7 +81,7 @@ function Editor({ saved }: { saved: CustomGame | null }) {
         <section className="card">
           <h2>Paste a list to fill it fast</h2>
           <p>One stop per line, in order. Add a level after a comma to make it a gym.</p>
-          <AreaField label="List of stops" placeholder={'Coral Path\nEmber Gym, 21'} value={pasted} onValue={setPasted} />
+          <AreaField label="List of stops" placeholder={'Coral Path\nEmber Gym, 21'} maxLength={LIMITS.pastedList} value={pasted} onValue={setPasted} />
           {list.problems.length > 0 && (
             <div className="warning" role="alert">
               <Icon name="alert" />
@@ -222,7 +222,7 @@ function StopSheet({ stop, onClose, onSave }: { stop: Stop; onClose: () => void;
         </>
       }
     >
-      <Field label="Name" maxLength={60} value={name} onValue={setName} />
+      <Field label="Name" maxLength={LIMITS.stopName} value={name} onValue={setName} />
       <Field
         label="Level cap"
         inputMode="numeric"

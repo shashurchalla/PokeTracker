@@ -4,6 +4,7 @@ import { Field } from '../components/Field';
 import { Icon } from '../components/icons';
 import { Avatar, Failed, TopBar, Waiting } from '../components/pieces';
 import { Sheet } from '../components/Sheet';
+import { readBackupFile } from '../data/backupFile';
 import { LIMITS, store } from '../data/store';
 import type { Profile, Theme } from '../data/store';
 import { useAction } from '../data/useAction';
@@ -11,8 +12,6 @@ import { useLoad } from '../data/useLoad';
 import { Link, navigate } from '../router';
 import { showTheme } from '../theme';
 import './SettingsPage.css';
-
-const MAX_BACKUP = 100_000_000;
 
 async function handOver(text: string) {
   const name = `poketracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -130,7 +129,12 @@ function Settings({ profile, theme: saved, onChanged }: { profile: Profile; them
               const file = event.target.files?.[0];
               event.target.value = '';
               setDone('');
-              if (file) void (file.size > MAX_BACKUP ? Promise.resolve('') : file.text()).then(setBackup, () => setBackup(''));
+              if (!file) return;
+              void act(async () => {
+                const text = await readBackupFile(file);
+                await store.checkBackup(text);
+                setBackup(text);
+              });
             }}
           />
           <span className="button button-outline">Restore a backup</span>

@@ -61,7 +61,7 @@ export function RulesPage() {
               <p>{shown.text}</p>
             </div>
           </div>
-          <p className="muted">{shown.on ? 'This rule is on. It’s a reminder, so the app never stops you.' : 'This rule is off for this run.'}</p>
+          <p className="muted">{shown.on ? (shown.key === 'first' ? 'This rule is on.' : 'This rule is on. It’s a reminder, so the app never stops you.') : 'This rule is off for this run.'}</p>
         </section>
       }
     >

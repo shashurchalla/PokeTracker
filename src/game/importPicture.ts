@@ -1,17 +1,37 @@
-const MAX_FILE = 20_000_000;
-const MAX_PIXELS = 50_000_000;
-const SIZE = 512;
+import { pictureInfo } from '../data/pictureInfo';
+import { LIMITS } from '../data/store';
 
-const starts = (bytes: Uint8Array, text: string, at = 0) => Array.from(text).every((c, i) => bytes[at + i] === c.charCodeAt(0));
+const DAMAGED = "That picture couldn't be opened. It may be damaged.";
 
-/** Looks at what's in the file, because its name and type can say anything. */
-function isPicture(bytes: Uint8Array): boolean {
-  return (
-    starts(bytes, '\x89PNG\r\n\x1a\n') ||
-    starts(bytes, '\xff\xd8\xff') ||
-    starts(bytes, 'GIF8') ||
-    (starts(bytes, 'RIFF') && starts(bytes, 'WEBP', 8))
-  );
+/** Browsers open a picture that was cut short as a blank one, so look for its end. */
+function isWhole(bytes: Uint8Array, type: string): boolean {
+  if (type === 'image/jpeg') {
+    for (let at = bytes.length - 2; at > 2; at--) if (bytes[at] === 0xff && bytes[at + 1] === 0xd9) return true;
+    return false;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let hasData = false;
+  // Each part of a PNG is its length, its name, what's in it and a checksum.
+  for (let at = 8; at + 12 <= bytes.length; at += view.getUint32(at) + 12) {
+    const name = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+    if (name === 'IDAT') hasData = true;
+    if (name === 'IEND') return hasData;
+  }
+  return false;
+}
+
+/** Lets only a PNG or JPEG through, before any of it is opened. Throws an error written for players. */
+export async function readPicture(file: File): Promise<Blob> {
+  if (file.size > LIMITS.pictureFileBytes) throw new Error('That picture is too large. Pick one up to 10 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const info = pictureInfo(bytes);
+  if (!['image/png', 'image/jpeg'].includes(file.type) || !info || info.type === 'image/webp') {
+    throw new Error("That file can't be used. Pick a PNG or JPEG picture.");
+  }
+  // A small file can open into a picture big enough to freeze the device.
+  if (info.width * info.height > LIMITS.picturePixels) throw new Error('That picture is too large. Try a smaller one.');
+  if (!isWhole(bytes, info.type)) throw new Error(DAMAGED);
+  return new Blob([bytes], { type: info.type });
 }
 
 const draw = (canvas: HTMLCanvasElement, type: string) =>
@@ -22,21 +42,16 @@ const draw = (canvas: HTMLCanvasElement, type: string) =>
  * Throws an error written for players when it can't be used.
  */
 export async function importPicture(file: File): Promise<Blob> {
-  if (file.size > MAX_FILE) throw new Error('That picture is too large. Pick one under 20 MB.');
-  if (!isPicture(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) {
-    throw new Error("That file isn't a picture the app can use. Try a JPG, PNG, GIF or WebP.");
-  }
-  const url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(await readPicture(file));
   try {
     const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error("That picture couldn't be opened. It may be damaged."));
-      image.src = url;
+    image.src = url;
+    await image.decode().catch(() => {
+      throw new Error(DAMAGED);
     });
     const { naturalWidth: width, naturalHeight: height } = image;
-    if (!width || !height || width * height > MAX_PIXELS) throw new Error('That picture is too large. Try a smaller one.');
-    const scale = Math.min(1, SIZE / Math.max(width, height));
+    if (!width || !height) throw new Error(DAMAGED);
+    const scale = Math.min(1, LIMITS.thumbnailSide / Math.max(width, height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));

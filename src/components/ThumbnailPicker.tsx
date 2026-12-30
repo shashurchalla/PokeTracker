@@ -58,7 +58,7 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
       <label className="picker-import">
         <input
           type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp"
+          accept="image/png,image/jpeg"
           onChange={(event) => {
             void choose(event.target.files?.[0]);
             event.target.value = '';
@@ -68,6 +68,7 @@ export function ThumbnailPicker({ value, onValue }: { value: PickedThumbnail; on
           <Icon name="picture" /> {isPicture ? 'Pick another picture' : 'Import your own picture'}
         </span>
       </label>
+      <p className="muted">PNG or JPEG, up to 10 MB.</p>
       {isPicture && <p className="muted">Your own picture is picked.</p>}
       {problem && (
         <p className="warning" role="alert">

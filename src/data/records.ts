@@ -133,6 +133,15 @@ export const LIMITS = {
   maxLevel: 100,
   teamSize: 6,
   thumbnailBytes: 1_000_000,
+  /** The longest side of a saved thumbnail. */
+  thumbnailSide: 512,
+  /** A picture picked from the device, before it's made small. */
+  pictureFileBytes: 10_000_000,
+  picturePixels: 50_000_000,
+  backupBytes: 60_000_000,
+  stopName: 60,
+  search: 60,
+  pastedList: 50_000,
 } as const;
 
 export const PATTERNS = {
@@ -144,6 +153,20 @@ export const PATTERNS = {
   avatar: /^(pokemon-[0-9]{4}|trainer-[a-z0-9-]{1,40})$/,
   avatarColor: /^#[0-9A-F]{6}$/,
 } as const;
+
+/**
+ * What can still be caught at a location, given what's logged there. "First encounter" is the one rule the
+ * app holds players to. With "Shinies exempt", shinies are always welcome and never use the location up.
+ */
+export function secondCatch(
+  rules: readonly Pick<RunRule, 'rule_key' | 'enabled'>[],
+  here: readonly Pick<Encounter, 'is_shiny'>[],
+): 'any' | 'shiny' | 'none' {
+  const on = (key: string) => rules.some((r) => r.rule_key === key && r.enabled);
+  if (!on('first') || here.length === 0) return 'any';
+  if (!on('shiny')) return 'none';
+  return here.some((e) => !e.is_shiny) ? 'shiny' : 'any';
+}
 
 /**
  * `invalid`: a value breaks a limit. `refused`: the action isn't allowed right now.

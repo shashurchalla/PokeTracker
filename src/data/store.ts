@@ -101,6 +101,7 @@ export interface Store {
   /** Ends the open attempt and starts the next one. */
   startAttempt(runId: string, endNote?: string | null): Promise<string>;
 
+  /** While "First encounter" is on, only the second catches that `secondCatch` allows are saved. */
   addEncounter(encounter: NewEncounter): Promise<string>;
   updateEncounter(encounterId: string, changes: EncounterChanges): Promise<void>;
   deleteEncounter(encounterId: string): Promise<void>;
@@ -126,6 +127,8 @@ export interface Store {
 
   /** Everything saved, as the text of one file. */
   createBackup(): Promise<string>;
+  /** Fails if the text isn't a backup the app can use. Changes nothing. */
+  checkBackup(text: string): Promise<void>;
   /** Replaces everything saved. Refuses the whole file if anything in it is off. */
   restoreBackup(text: string): Promise<void>;
   deleteEverything(): Promise<void>;

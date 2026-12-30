@@ -1,6 +1,6 @@
 import type { AttemptDetails } from '../data/store';
 import type { Game } from './checkGame';
-import { beatenIn, countBadges, isCatch, stopName } from './progress';
+import { beatenIn, countBadges, isCatch, shownAt, stopName } from './progress';
 
 export interface Bar {
   label: string;
@@ -10,6 +10,7 @@ export interface Bar {
 export interface SoloStats {
   caught: number;
   lost: number;
+  /** Locations where nothing was caught in the end. */
   missed: number;
   /** The most badges in any one attempt. */
   badges: number;
@@ -32,7 +33,7 @@ export function soloStats(game: Game, attempts: readonly AttemptDetails[]): Solo
   return {
     caught: encounters.filter(isCatch).length,
     lost: encounters.filter((e) => e.state === 'lost').length,
-    missed: encounters.filter((e) => e.state === 'missed').length,
+    missed: attempts.reduce((sum, a) => sum + a.encounters.filter((e) => shownAt(a.encounters, e.location_id).main === e && !isCatch(e)).length, 0),
     badges: Math.max(0, ...attempts.map((a) => countBadges(game, beatenIn(a)))),
     lostByAttempt: attempts.map((a) => ({ label: `Attempt ${a.attempt.number}`, value: a.deaths.length })),
     lostByLocation,

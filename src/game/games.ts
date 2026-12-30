@@ -2,6 +2,8 @@ import list from '../../data/games/index.json';
 import type { CustomGame, Run } from '../data/store';
 import { checkGame } from './checkGame';
 import type { Game } from './checkGame';
+import { fits, readSearch } from './search';
+import type { Tag } from './search';
 
 export type { Game, Stop } from './checkGame';
 
@@ -40,8 +42,14 @@ export async function loadGameOf(run: Run): Promise<Game> {
   return checkGame(data);
 }
 
-/** Matches games by name or region. */
+export const GAME_TAGS: Tag<GameInfo>[] = [
+  { name: 'region', values: [...new Set(GAMES.map((g) => g.region.toLowerCase()))], of: (g) => [g.region] },
+  { name: 'kind', values: ['main', 'hack', 'custom'], of: (g) => [g.kind] },
+];
+
+/** Matches games by name, region or tag. */
 export function searchGames(games: readonly GameInfo[], typed: string): GameInfo[] {
-  const q = typed.trim().toLowerCase();
-  return games.filter((g) => `${fullName(g)} ${g.region}`.toLowerCase().includes(q));
+  const { text, filters } = readSearch(typed, GAME_TAGS);
+  const q = text.toLowerCase();
+  return games.filter((g) => fits(g, filters) && `${fullName(g)} ${g.region}`.toLowerCase().includes(q));
 }

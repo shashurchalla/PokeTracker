@@ -3,12 +3,13 @@ import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Icon } from '../components/icons';
 import { Avatar, Failed, PokemonPicture, TopBar, Waiting } from '../components/pieces';
+import { SearchTags } from '../components/SearchTags';
 import { store } from '../data/store';
 import type { Profile } from '../data/store';
 import { useAction } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
 import { AVATAR_COLORS } from '../game/avatarColors';
-import { nameOf, POKEMON, searchPokemon } from '../game/pokemon';
+import { nameOf, POKEMON, POKEMON_TAGS, searchPokemon } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
 import { navigate } from '../router';
 import './PicturePage.css';
@@ -42,6 +43,10 @@ function Picker({ profile }: { profile: Profile }) {
   const [count, setCount] = useState(page);
   const { busy, error, act } = useAction();
   const typed = search.trim();
+  const look = (v: string) => {
+    setSearch(v);
+    setCount(page);
+  };
   const found: Pokemon[] = typed ? searchPokemon(typed).filter((p) => p.hasPicture) : (group?.all ?? []);
   const current = avatar ? POKEMON[Number(avatar.slice(8)) - 1] : undefined;
   const valueOf = (p: Pokemon) => `pokemon-${String(p.no).padStart(4, '0')}`;
@@ -103,11 +108,9 @@ function Picker({ profile }: { profile: Profile }) {
           type="search"
           placeholder="Search Pokémon"
           value={search}
-          onValue={(v) => {
-            setSearch(v);
-            setCount(page);
-          }}
+          onValue={look}
         />
+        <SearchTags tags={POKEMON_TAGS} value={search} onValue={look} />
         {!typed && !group && (
           <>
             <h2>Browse by region</h2>

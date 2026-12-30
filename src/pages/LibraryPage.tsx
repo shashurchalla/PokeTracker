@@ -2,11 +2,12 @@ import { useCallback, useState } from 'react';
 import { ButtonLink } from '../components/Button';
 import { Field } from '../components/Field';
 import { GameRow } from '../components/GameRow';
+import { SearchTags } from '../components/SearchTags';
 import { TopBar } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
 import { store } from '../data/store';
 import { useLoad } from '../data/useLoad';
-import { customGameInfo, GAMES, searchGames } from '../game/games';
+import { customGameInfo, GAME_TAGS, GAMES, searchGames } from '../game/games';
 import { plural } from '../game/progress';
 
 const KINDS = [
@@ -30,6 +31,7 @@ export function LibraryPage() {
           Add a custom game
         </ButtonLink>
         <Field label="Search games" hideLabel type="search" placeholder="Search games or regions" value={search} onValue={setSearch} />
+        <SearchTags tags={GAME_TAGS} value={search} onValue={setSearch} />
         <PillGroup label="Kind of game" options={KINDS} value={kind} onValue={setKind} />
         {custom.status === 'failed' && (
           <p className="warning" role="alert">

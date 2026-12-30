@@ -5,14 +5,16 @@ import { Button } from '../components/Button';
 import { Field, SelectField } from '../components/Field';
 import { Icon, ShapeIcon } from '../components/icons';
 import { capital, PokemonPicture, typeColors, TypeTags } from '../components/pieces';
+import { SearchTags } from '../components/SearchTags';
 import { Sheet } from '../components/Sheet';
-import { LIMITS, store } from '../data/store';
-import type { Encounter } from '../data/store';
-import { findPokemon, nameOf, pokedexNo, searchPokemon } from '../game/pokemon';
+import { LIMITS, secondCatch, store } from '../data/store';
+import type { AttemptDetails, Encounter } from '../data/store';
+import { findPokemon, nameOf, pokedexNo, POKEMON_TAGS, searchPokemon, stageOf } from '../game/pokemon';
 import type { Pokemon } from '../game/pokemon';
-import { isAlive, isLastBattle, leaderOf } from '../game/progress';
+import { isAlive, isCatch, isLastBattle, stopName, leaderOf } from '../game/progress';
 import type { Gym } from '../game/progress';
 import type { Stop } from '../game/games';
+import { Link } from '../router';
 import { useRun } from './RunContext';
 import './parts.css';
 
@@ -64,16 +66,23 @@ interface SearchProps {
   children?: ReactNode;
 }
 
-/** Finds a Pokémon by name. A phone shows 6 matches and a computer 24. */
+/** Finds a Pokémon by name or tag. A phone shows 6 matches and a computer 24. */
 export function PokemonSearch({ onPick, children }: SearchProps) {
   const [typed, setTyped] = useState('');
+  const [all, setAll] = useState(false);
   const list = useId();
-  const limit = matchMedia('(min-width: 900px)').matches ? 24 : 6;
+  const few = matchMedia('(min-width: 900px)').matches ? 24 : 6;
   const matches = searchPokemon(typed);
+  const limit = all ? matches.length : few;
   const more = matches.length - limit;
+  const search = (text: string) => {
+    setTyped(text);
+    setAll(false);
+  };
   return (
     <>
-      <Field label="Pokémon" type="search" placeholder="Search by name" value={typed} onValue={setTyped} aria-controls={list} />
+      <Field label="Pokémon" type="search" placeholder="Search by name, or type: fire" value={typed} onValue={search} aria-controls={list} />
+      <SearchTags tags={POKEMON_TAGS} value={typed} onValue={search} />
       <div id={list} className="matches-box">
         {typed.trim() === '' ? (
           children
@@ -87,21 +96,26 @@ export function PokemonSearch({ onPick, children }: SearchProps) {
                     className="match"
                     onClick={() => {
                       onPick(mon);
-                      setTyped('');
+                      search('');
                     }}
                   >
                     <Art mon={mon} size={48} />
                     <span className="match-text">
                       <strong>{mon.name}</strong>
-                      <small>{mon.types.map(capital).join(' and ')}</small>
+                      <small>{mon.types.map(capital).join(' and ')}, Stage {stageOf(mon)}, Gen {mon.generation}</small>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
             <p className="muted" role="status">
-              {matches.length === 0 ? 'No Pokémon match.' : more > 0 ? `${more} more. Keep typing to narrow it down.` : ''}
+              {matches.length === 0 ? 'No Pokémon match.' : `${matches.length} found.`}
             </p>
+            {more > 0 && (
+              <Button kind="outline" onClick={() => setAll(true)}>
+                Show all {matches.length}
+              </Button>
+            )}
           </>
         )}
       </div>
@@ -167,6 +181,49 @@ export function DeathSheet({ encounter, onClose }: { encounter: Encounter; onClo
         <strong>{name}</strong> moves to the graveyard. You can undo this from its entry.
       </p>
     </Sheet>
+  );
+}
+
+/** What else can be done at a place that already has its encounter. Null when the rules leave no room. */
+export function useLogMore(locationId: string): string | null {
+  const { rules, open } = useRun();
+  const allowed = secondCatch(rules, open.encounters.filter((e) => e.location_id === locationId));
+  return allowed === 'any' ? 'Log another Pokémon' : allowed === 'shiny' ? 'Log a shiny' : null;
+}
+
+/** The rest of what happened where this Pokémon was caught, since the map only shows the first catch. */
+export function AlsoHere({ encounter, attempt, readOnly }: { encounter: Encounter; attempt: AttemptDetails; readOnly: boolean }) {
+  const { run, game, act } = useRun();
+  const logMore = useLogMore(encounter.location_id);
+  const others = attempt.encounters.filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id);
+  const miss = others.find((e) => !isCatch(e));
+  return (
+    <>
+      {others.some(isCatch) && (
+        <div>
+          <h2>Also caught here</h2>
+          {others.filter(isCatch).map((e) => (
+            <Link key={e.id} className="list-row" to={`/run/${run.id}/pokemon/${e.id}`}>
+              {callName(e)} {e.nickname && <span className="muted">{nameOf(e.species)}</span>}
+            </Link>
+          ))}
+        </div>
+      )}
+      {!readOnly && (
+        <div>
+          {logMore && (
+            <Link to={`/run/${run.id}/log/${encounter.location_id}`} className="list-row">
+              <Icon name="plus" /> {logMore} at {stopName(game, encounter.location_id)}
+            </Link>
+          )}
+          {miss && (
+            <button type="button" className="list-row" onClick={() => void act(() => store.undoMiss(miss.id))}>
+              <Icon name="history" /> Undo the null encounter
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 

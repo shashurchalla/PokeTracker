@@ -1,3 +1,4 @@
+import { LIMITS } from '../data/store';
 import { MAX_STOPS } from './checkGame';
 import type { Stop } from './checkGame';
 
@@ -27,15 +28,17 @@ export function readList(text: string, existing: readonly Stop[]): PastedList {
   const stops: Stop[] = [];
   const problems: string[] = [];
   text.split(/\r?\n/).forEach((raw, index) => {
-    const line = raw.trim();
+    const line = raw.replaceAll('\t', ' ').trim();
     if (!line) return;
+    const where = `Line ${index + 1}`;
+    // Control characters and broken text are what a file that isn't text looks like.
+    if (/[\p{Cc}\ufffd]/u.test(line)) return void problems.push(`${where} has something in it that isn't text.`);
     const comma = line.lastIndexOf(',');
     const after = comma === -1 ? '' : line.slice(comma + 1).trim();
     const isGym = comma > 0 && /^\d+$/.test(after);
     const name = (isGym ? line.slice(0, comma) : line).trim();
-    const where = `Line ${index + 1}`;
     if (!name) return void problems.push(`${where} has no name.`);
-    if (Array.from(name).length > 60) return void problems.push(`${where} is longer than 60 characters.`);
+    if (Array.from(name).length > LIMITS.stopName) return void problems.push(`${where} is longer than 60 characters.`);
     const cap = Number(after);
     if (isGym && (cap < 1 || cap > 100)) return void problems.push(`${where}: levels go from 1 to 100.`);
     const id = idFrom(name, taken);

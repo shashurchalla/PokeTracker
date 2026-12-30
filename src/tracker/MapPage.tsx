@@ -9,11 +9,11 @@ import type { AttemptDetails, Encounter } from '../data/store';
 import { useMedia } from '../data/useMedia';
 import type { Stop } from '../game/games';
 import { nameOf, pokedexNo } from '../game/pokemon';
-import { beatenIn, isAlive, isCatch, isLeague, leaderOf, stopName } from '../game/progress';
+import { beatenIn, isAlive, isCatch, isLeague, leaderOf, shownAt, stopName } from '../game/progress';
 import type { Gym } from '../game/progress';
 import { Link, navigate, useAddress } from '../router';
 import { CapPill, Layout } from './Layout';
-import { Art, callName, DeathSheet, GymSheet, Hero, levelText, monOf, useBeatGym, useHere } from './parts';
+import { AlsoHere, Art, callName, DeathSheet, GymSheet, Hero, levelText, monOf, useBeatGym, useHere, useLogMore } from './parts';
 import { spotOf, useRun } from './RunContext';
 import './MapPage.css';
 
@@ -38,10 +38,9 @@ function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beat
       kind: won ? 'beaten' : 'gym',
     };
   }
-  const main = here.find((e) => !e.is_extra) ?? here[0];
+  const { main, more: others } = shownAt(here, stop.id);
   if (!main) return { title: 'No encounter', text: readOnly ? 'Nothing logged' : 'Select to log', art: <Icon name="plus" size={48} />, kind: 'open' };
-  const extras = here.length - 1;
-  const more = extras > 0 && <span className="stop-more"> and {extras} extra</span>;
+  const more = others > 0 && <span className="stop-more"> and {others} more</span>;
   if (!isCatch(main)) return { title: 'Missed', text: <>Nothing caught{more}</>, art: <Icon name="close" size={48} />, kind: 'gone' };
   if (isAlive(main)) {
     const mon = monOf(main);
@@ -87,7 +86,7 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
   const card = (stop: Stop, index: number) => {
     const here = attempt.encounters.filter((e) => e.location_id === stop.id);
     const look = lookOfStop(stop, here, attempt, beaten, readOnly);
-    const main = here.find((e) => !e.is_extra) ?? here[0];
+    const { main } = shownAt(here, stop.id);
     const isSpot = stop.id === spot;
     const classes = `stop stop-${look.kind}${isSpot ? ' stop-spot' : ''}${wide && picked && main?.id === picked.id ? ' stop-picked' : ''}`;
     const inside = (
@@ -182,6 +181,7 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
 function MissedSheet({ encounter, onClose }: { encounter: Encounter; onClose: () => void }) {
   const { game, act, run } = useRun();
   const here = useHere();
+  const logMore = useLogMore(encounter.location_id);
   const place = stopName(game, encounter.location_id);
   return (
     <Sheet title={place} onClose={onClose}>
@@ -197,9 +197,11 @@ function MissedSheet({ encounter, onClose }: { encounter: Encounter; onClose: ()
         >
           <Icon name="history" /> Undo the null encounter
         </button>
-        <button type="button" className="list-row" onClick={() => navigate(`/run/${run.id}/log/${encounter.location_id}`)}>
-          <Icon name="plus" /> Log an extra catch
-        </button>
+        {logMore && (
+          <button type="button" className="list-row" onClick={() => navigate(`/run/${run.id}/log/${encounter.location_id}`)}>
+            <Icon name="plus" /> {logMore}
+          </button>
+        )}
         <button
           type="button"
           className="list-row"
@@ -232,7 +234,6 @@ function Picked({ encounter, attempt, readOnly }: { encounter: Encounter | undef
   }
   const mon = monOf(encounter);
   const alive = isAlive(encounter);
-  const others = attempt.encounters.filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id && isCatch(e));
   return (
     <>
       <Hero mon={mon} lost={!alive} />
@@ -251,16 +252,7 @@ function Picked({ encounter, attempt, readOnly }: { encounter: Encounter | undef
       <ButtonLink to={`/run/${run.id}/pokemon/${encounter.id}`} kind="quiet">
         Open entry
       </ButtonLink>
-      {others.length > 0 && (
-        <div>
-          <h2>Also caught here</h2>
-          {others.map((e) => (
-            <Link key={e.id} className="list-row" to={`/run/${run.id}/pokemon/${e.id}`}>
-              {callName(e)} <span className="muted">{nameOf(e.species)}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
       {!readOnly && (
         <div className="tracker-bar">
           <div className="button-row">

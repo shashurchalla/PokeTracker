@@ -7,6 +7,7 @@ import { Avatar, Failed, Thumbnail, Waiting } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
 import { RunCard, runAddress } from '../components/RunCard';
 import { RunMenu } from '../components/RunMenu';
+import { SearchTags } from '../components/SearchTags';
 import { Title } from '../components/Title';
 import { store } from '../data/store';
 import type { PlayStyle, RunSummary, SortBy } from '../data/store';
@@ -14,6 +15,7 @@ import { messageOf } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
 import { loadGameOf } from '../game/games';
 import type { Game } from '../game/games';
+import { RUN_TAGS, searchRuns } from '../game/search';
 import { countBadges, plural, stopName } from '../game/progress';
 import { Link } from '../router';
 import './HomePage.css';
@@ -58,6 +60,7 @@ function arrange(cards: Card[], sort: SortBy): Card[] {
 export function HomePage() {
   const home = useLoad(loadHome);
   const [search, setSearch] = useState('');
+  const [searching, setSearching] = useState(false);
   const [style, setStyle] = useState<PlayStyle | 'all'>('all');
   const [sort, setSort] = useState<SortBy | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -70,12 +73,8 @@ export function HomePage() {
   const sortBy = sort ?? data?.preferences.sort ?? 'recent';
   const all = data ? arrange(data.cards, sortBy) : [];
   const ordered = order && sortBy === 'own' ? order.flatMap((id) => all.find((c) => c.run.id === id) ?? []) : all;
-  const typed = search.trim().toLowerCase();
-  const shown = ordered.filter(
-    ({ run }) =>
-      (style === 'all' || run.play_style === style) &&
-      `${run.name} ${run.game_name} ${run.play_style}`.toLowerCase().includes(typed),
-  );
+  const typed = search.trim();
+  const shown = searchRuns(ordered, search).filter(({ run }) => style === 'all' || run.play_style === style);
   const canMove = sortBy === 'own' && typed === '' && style === 'all' && shown.length > 1;
 
   const saveOrder = useCallback(
@@ -146,6 +145,7 @@ export function HomePage() {
             placeholder="Search name, game or style"
             value={search}
             onValue={setSearch}
+            onFocus={() => setSearching(true)}
           />
         </div>
         <div className="home-new-top">
@@ -158,6 +158,7 @@ export function HomePage() {
         </Link>
       </header>
       <main className="page-main" aria-busy={home.status === 'waiting'}>
+        {data && data.cards.length > 0 && searching && <SearchTags tags={RUN_TAGS} value={search} onValue={setSearch} />}
         {data && data.cards.length > 0 && (
           <div className="home-filters">
             <div className="home-pills">

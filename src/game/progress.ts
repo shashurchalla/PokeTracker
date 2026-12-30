@@ -24,6 +24,14 @@ export function isLastBattle(game: Game, stop: Stop): boolean {
 export const stopName = (game: Game, id: string) => game.stops.find((s) => s.id === id)?.name ?? 'Somewhere else';
 export const isAlive = (e: Encounter) => e.state === 'team' || e.state === 'box';
 export const isCatch = (e: Encounter) => e.state !== 'missed';
+
+/** What a location shows: the first Pokémon caught there, or its null encounter when nothing was. `more` counts the other catches. */
+export function shownAt(encounters: readonly Encounter[], locationId: string): { main: Encounter | undefined; more: number } {
+  const here = encounters.filter((e) => e.location_id === locationId);
+  const caught = here.filter(isCatch);
+  return { main: caught[0] ?? here[0], more: Math.max(0, caught.length - 1) };
+}
+
 export const beatenIn = (attempt: AttemptDetails) => new Set(attempt.badges.map((b) => b.gym_id));
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n === 0 ? 'no' : n} ${n === 1 ? one : many}`;

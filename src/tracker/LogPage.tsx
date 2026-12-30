@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button } from '../components/Button';
+import { Button, ButtonLink } from '../components/Button';
 import { Field } from '../components/Field';
 import { Icon } from '../components/icons';
 import { PillGroup } from '../components/PillGroup';
 import { Switch } from '../components/Switch';
-import { LIMITS, store } from '../data/store';
+import { LIMITS, secondCatch, store } from '../data/store';
 import type { LivingState } from '../data/store';
 import type { Stop } from '../game/games';
 import { pokedexNo } from '../game/pokemon';
@@ -24,13 +24,15 @@ const PLACES: { value: LivingState; label: string }[] = [
 
 export function LogPage({ stop }: { stop: Stop }) {
   const { run, open, rules, next, game, spot, act } = useRun();
-  const [isExtra] = useState(() => open.encounters.some((e) => e.location_id === stop.id && !e.is_extra));
+  const [here] = useState(() => open.encounters.filter((e) => e.location_id === stop.id));
+  const isExtra = here.length > 0;
+  const allowed = secondCatch(rules, here);
   const [teamFull] = useState(() => open.encounters.filter((e) => e.state === 'team').length >= LIMITS.teamSize);
   const [mon, setMon] = useState<Pokemon>();
   const [nickname, setNickname] = useState('');
   const [level, setLevel] = useState('');
   const [place, setPlace] = useState<LivingState>(teamFull ? 'box' : 'team');
-  const [shiny, setShiny] = useState(false);
+  const [shiny, setShiny] = useState(allowed === 'shiny');
   const [isNull, setNull] = useState(false);
   const [moveSpot, setMoveSpot] = useState(() => {
     const order = game.stops.map((s) => s.id);
@@ -70,10 +72,22 @@ export function LogPage({ stop }: { stop: Stop }) {
     if (done) navigate(back, { replace: true });
   };
 
+  if (allowed === 'none') {
+    return (
+      <Layout title={stop.name} sub="Log an encounter" section="map" back={back}>
+        <div className="note">
+          <p>You already had your encounter at {stop.name}, and "First encounter" allows one for each location.</p>
+          <ButtonLink to={back} kind="outline">
+            Back to the map
+          </ButtonLink>
+        </div>
+      </Layout>
+    );
+  }
   return (
     <Layout
       title={stop.name}
-      sub={isExtra ? 'Log an extra catch' : 'Log an encounter'}
+      sub={isExtra ? allowed === 'shiny' ? 'Log a shiny' : 'Log another Pokémon' : 'Log an encounter'}
       section="map"
       back={back}
       gray={isNull}
@@ -97,10 +111,17 @@ export function LogPage({ stop }: { stop: Stop }) {
               ) : (
                 <PillGroup label="Put it in" options={PLACES} value={place} onValue={setPlace} />
               )}
-              <div className="log-shiny">
-                <Switch label="Shiny" checked={shiny} onChecked={setShiny} />
-              </div>
+              {allowed !== 'shiny' && (
+                <div className="log-shiny">
+                  <Switch label="Shiny" checked={shiny} onChecked={setShiny} />
+                </div>
+              )}
             </div>
+            {allowed === 'shiny' && (
+              <p className="log-only-shiny">
+                <Icon name="sparkle" /> You already had your encounter here, so only a shiny can be added.
+              </p>
+            )}
             {stop.id !== spot && <Switch label="Move my spot here" checked={moveSpot} onChecked={setMoveSpot} />}
             <RuleNotes broken={isNull ? [] : broken} />
           </fieldset>

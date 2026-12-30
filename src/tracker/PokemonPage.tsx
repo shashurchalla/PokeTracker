@@ -5,14 +5,14 @@ import { Icon } from '../components/icons';
 import { TypeTags } from '../components/pieces';
 import { Sheet } from '../components/Sheet';
 import { Switch } from '../components/Switch';
-import { LIMITS, store } from '../data/store';
+import { LIMITS, secondCatch, store } from '../data/store';
 import type { AttemptDetails, Encounter } from '../data/store';
 import { evolutionsOf, findPokemon, nameOf, pokedexNo } from '../game/pokemon';
 import { isAlive, stopName } from '../game/progress';
 import { brokenRules } from '../game/rules';
-import { Link, navigate } from '../router';
+import { navigate } from '../router';
 import { Layout } from './Layout';
-import { Art, callName, DeathSheet, Hero, LevelField, monOf, PickedCard, PokemonSearch, readLevel, RuleNotes, useHere } from './parts';
+import { AlsoHere, Art, callName, DeathSheet, Hero, LevelField, monOf, PickedCard, PokemonSearch, readLevel, RuleNotes, useHere } from './parts';
 import { useRun } from './RunContext';
 import './PokemonPage.css';
 
@@ -39,8 +39,9 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
   useEffect(() => {
     if (saving.current === 0) level.current = encounter.level;
   });
-  const step = (by: -1 | 1) => {
-    const to = Math.min(LIMITS.maxLevel, Math.max(LIMITS.minLevel, (level.current ?? 0) + by));
+  // What's in the box while it's being typed in. A level is saved as soon as it's a real one.
+  const [typing, setTyping] = useState<string | null>(null);
+  const setTo = (to: number | null) => {
     if (to === level.current) return;
     level.current = to;
     saving.current++;
@@ -49,6 +50,18 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
       if (!done) level.current = encounter.level;
     });
   };
+
+  const step = (by: -1 | 1) => {
+    setTyping(null);
+    setTo(Math.min(LIMITS.maxLevel, Math.max(LIMITS.minLevel, (level.current ?? 0) + by)));
+  };
+  const typeLevel = (typed: string) => {
+    setTyping(typed);
+    const read = readLevel(typed);
+    if (!read.error) setTo(read.level);
+  };
+  // Shows the newest press or typing, even while it's still being saved.
+  const shown = saving.current > 0 ? level.current : encounter.level;
 
   const back = readOnly ? `/run/${run.id}/attempt/${attempt.attempt.id}?at=${encounter.location_id}` : `/run/${run.id}?at=${encounter.location_id}`;
   const top = cap ?? LIMITS.maxLevel;
@@ -94,7 +107,6 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
                 <Icon name="sparkle" size={16} /> Shiny
               </span>
             )}
-            {encounter.is_extra && <span className="tag tag-plain">Extra catch</span>}
             <span className={encounter.state === 'team' ? 'tag tag-good' : 'tag tag-plain'}>{TAGS[encounter.state]}</span>
           </span>
         </div>
@@ -125,24 +137,31 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
         </div>
         <div className="entry-level">
           {canChange && (
-            <button type="button" className="entry-step" aria-label="Level down" disabled={encounter.level === null || encounter.level <= LIMITS.minLevel} onClick={() => step(-1)}>
+            <button type="button" className="entry-step" aria-label="Level down" disabled={shown === null || shown <= LIMITS.minLevel} onClick={() => step(-1)}>
               <span aria-hidden="true">−</span>
             </button>
           )}
           <div>
+            {canChange && (
+              <div onBlur={() => setTyping(null)}>
+                <LevelField value={typing ?? (shown === null ? '' : String(shown))} onValue={typeLevel} />
+              </div>
+            )}
             <p>
-              <strong role="status">{encounter.level === null ? 'No level yet' : `Level ${encounter.level}`}</strong>
-              {cap !== null && !readOnly && <span className={encounter.level !== null && encounter.level > cap ? 'entry-over' : 'muted'}>Cap {cap}</span>}
+              <span role="status" className={canChange ? 'hidden-text' : 'entry-level-now'}>
+                {shown === null ? 'No level yet' : `Level ${shown}`}
+              </span>
+              {cap !== null && !readOnly && <span className={shown !== null && shown > cap ? 'entry-over' : 'muted'}>Cap {cap}</span>}
             </p>
             <span className="track">
               <span
-                className={encounter.level !== null && encounter.level > top ? 'track-over' : undefined}
-                style={{ width: `${Math.min(100, ((encounter.level ?? 0) / top) * 100)}%` }}
+                className={shown !== null && shown > top ? 'track-over' : undefined}
+                style={{ width: `${Math.min(100, ((shown ?? 0) / top) * 100)}%` }}
               />
             </span>
           </div>
           {canChange && (
-            <button type="button" className="entry-step" aria-label="Level up" disabled={encounter.level === LIMITS.maxLevel} onClick={() => step(1)}>
+            <button type="button" className="entry-step" aria-label="Level up" disabled={shown === LIMITS.maxLevel} onClick={() => step(1)}>
               <span aria-hidden="true">+</span>
             </button>
           )}
@@ -153,11 +172,9 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
             <button type="button" className="list-row" onClick={() => void here(encounter.location_id)}>
               <Icon name="here" /> I'm at {place} now
             </button>
-            <Link to={`/run/${run.id}/log/${encounter.location_id}`} className="list-row">
-              <Icon name="plus" /> Log an extra catch at {place}
-            </Link>
           </div>
         )}
+        <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
       </div>
       {sheet === 'death' && <DeathSheet encounter={encounter} onClose={() => setSheet(null)} />}
       {sheet === 'edit' && <EditSheet encounter={encounter} onClose={() => setSheet(null)} onRemoved={() => navigate(back, { replace: true })} />}
@@ -195,6 +212,10 @@ function EditSheet({ encounter, onClose, onRemoved }: { encounter: Encounter; on
   const [level, setLevel] = useState(encounter.level === null ? '' : String(encounter.level));
   const [shiny, setShiny] = useState(encounter.is_shiny);
   const [removing, setRemoving] = useState(false);
+  // A shiny next to an ordinary encounter has to stay shiny.
+  const staysShiny =
+    encounter.is_shiny &&
+    secondCatch(rules, open.encounters.filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id)) === 'shiny';
   const typed = readLevel(level);
   const changed = { species, nickname: nickname.trim() || null, level: typed.level, is_shiny: shiny };
   const broken = brokenRules({ ...encounter, ...changed }, open.encounters, rules, next?.cap ?? null);
@@ -258,7 +279,7 @@ function EditSheet({ encounter, onClose, onRemoved }: { encounter: Encounter; on
         <Field label="Nickname" placeholder="Give it a name" maxLength={LIMITS.nickname} value={nickname} onValue={setNickname} />
         <LevelField value={level} onValue={setLevel} />
       </div>
-      <Switch label="Shiny" checked={shiny} onChecked={setShiny} />
+      {!staysShiny && <Switch label="Shiny" checked={shiny} onChecked={setShiny} />}
       <RuleNotes broken={broken} />
       <button type="button" className="list-row list-row-danger" onClick={() => setRemoving(true)}>
         <Icon name="trash" /> Remove this catch
