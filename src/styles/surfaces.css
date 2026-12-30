@@ -16,7 +16,7 @@
 
 /* On cream. */
 .card, .sheet, .bottom-bar, .tracker-bar, .toast, .null-note > div, .picked, .match, .stop, .mon-card, .team-row, .gym-row, .rule-tile, .rule-switch, .totals div,
-.side > li, .player-cards li, .linked-row, .looking, .game-row, .run-card, .everyone li, .breaks li, .split-detail, .together-people li, .together-invites li, .together-switch,
+.side > li, .player-cards li, .linked-row, .looking, .game-row, .home-rack, .everyone li, .breaks li, .split-detail, .together-people li, .together-invites li, .together-switch,
 .stops li, .style-card, .menu-choice span, .tracker-pill, .warning, .game-pick .game-row, .button-quiet, .entry-fact, .entry-step, .tag, .player-tag {
   --bg: var(--well);
   --text: var(--ink);  --text-soft: var(--ink-muted);  --text-muted: var(--ink-muted);
@@ -41,7 +41,7 @@
   box-shadow: inset 0 5px 0 var(--cream-lit), inset 0 -8px 0 var(--cream-shade), 0 7px 0 var(--drop);
 }
 /* Small raised things: rows, tiles and cards inside a page. */
-.stop, .mon-card, .team-row, .gym-row, .rule-tile, .match, .picked, .linked-row, .game-row, .totals div, .side > li, .player-cards li, .looking, .rule-switch, .stops li, .style-card, .run-card, .together-people li, .together-switch, .menu-choice span, .split-detail, .everyone li, .breaks li, .tracker-pill, .together-invites li {
+.stop, .mon-card, .team-row, .gym-row, .rule-tile, .match, .picked, .linked-row, .game-row, .totals div, .side > li, .player-cards li, .looking, .rule-switch, .stops li, .style-card, .together-people li, .together-switch, .menu-choice span, .split-detail, .everyone li, .breaks li, .tracker-pill, .together-invites li {
   border: 3px solid var(--ink);
   background: var(--key);
   box-shadow: inset 0 -5px 0 var(--cream-shade);

@@ -110,11 +110,11 @@ function useImported(thumbnail: string): string | null {
 }
 
 /** What a run shows: the place its player picked, or their own picture. */
-export function Thumbnail({ thumbnail, region }: { thumbnail: string; region?: string }) {
+export function Thumbnail({ thumbnail, region, still }: { thumbnail: string; region?: string; still?: boolean }) {
   const url = useImported(thumbnail);
   return (
     <span className="thumbnail" aria-hidden="true">
-      {url ? <img src={url} alt="" draggable={false} /> : <PlaceArt place={placeOf(thumbnail, region)} />}
+      {url ? <img src={url} alt="" draggable={false} /> : <PlaceArt still={still} place={placeOf(thumbnail, region)} />}
     </span>
   );
 }

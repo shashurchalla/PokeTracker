@@ -1,26 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import type { Place } from '../art/places';
 import { Button, ButtonLink } from '../components/Button';
+import { Cartridge } from '../components/Cartridge';
 import { Field, SelectField } from '../components/Field';
+import { Handheld } from '../components/Handheld';
 import { Icon } from '../components/icons';
 import { Avatar, Failed, Thumbnail, Waiting } from '../components/pieces';
 import { PillGroup } from '../components/PillGroup';
-import { RunCard, runAddress } from '../components/RunCard';
 import { RunMenu } from '../components/RunMenu';
 import { SearchTags } from '../components/SearchTags';
 import { Title } from '../components/Title';
 import { InvitesSheet } from '../components/Together';
 import { useCarry } from '../components/useCarry';
+import { useSlot } from '../components/useSlot';
 import { useWhenBack } from '../data/useWhenBack';
 import { BringOver } from '../components/BringOver';
 import { hasServer, store } from '../data/store';
 import type { PlayStyle, RunSummary, SortBy } from '../data/store';
 import { messageOf } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
+import { useMedia } from '../data/useMedia';
 import { loadGameOf, regionOfRun } from '../game/games';
 import type { Game } from '../game/games';
 import { RUN_TAGS, searchRuns } from '../game/search';
-import { countBadges, plural, routeDone, stopName } from '../game/progress';
-import { Link } from '../router';
+import { landmarkOf } from '../game/landmarks';
+import { badgeGyms, countBadges, plural, routeDone, stopName } from '../game/progress';
+import { nextOnShelf } from '../game/shelf';
+import type { Way } from '../game/shelf';
+import { Link, navigate } from '../router';
 import './HomePage.css';
 
 const STYLES: { value: PlayStyle | 'all'; label: string }[] = [
@@ -36,8 +44,12 @@ const SORTS: { value: SortBy; label: string }[] = [
   { value: 'own', label: 'My order' },
 ];
 
+const runAddress = (id: string) => `/run/${id}`;
+
 interface Card extends RunSummary {
   place: string;
+  landmark: Place;
+  badgeCount?: string;
   /** How far along the route it is, from 0 to 1. Missing when its game won't load. */
   done?: number;
 }
@@ -48,12 +60,17 @@ async function loadHome() {
     runs.map(async (summary): Promise<Card> => {
       // A game that won't load shouldn't hide the run, so it can still be renamed or deleted.
       const game: Game | null = await loadGameOf(summary.run).catch(() => null);
-      if (!game) return { ...summary, place: "This run's game couldn't be loaded" };
+      const over = summary.run.finished_at !== null;
+      if (!game) return { ...summary, place: "This run's game couldn't be loaded", landmark: landmarkOf(undefined, over) };
       const beaten = new Set(summary.badges);
-      const badges = plural(countBadges(game, beaten), 'badge');
-      const spot = summary.run.finished_at ? 'Champion' : summary.position ? stopName(game, summary.position.location_id) : 'Just started';
-      const done = routeDone(game, summary.position?.location_id ?? null, beaten, summary.run.finished_at !== null);
-      return { ...summary, place: `${spot}, ${badges}`, done };
+      const at = summary.position?.location_id ?? null;
+      return {
+        ...summary,
+        place: over ? 'Champion' : at ? stopName(game, at) : 'Just started',
+        landmark: landmarkOf(at ? (game.stops.find((stop) => stop.id === at) ?? game.stops[0]) : undefined, over),
+        badgeCount: `${countBadges(game, beaten)} of ${plural(badgeGyms(game).length, 'badge')}`,
+        done: routeDone(game, at, beaten, over),
+      };
     }),
   );
   return { profile, preferences, cards };
@@ -128,63 +145,110 @@ export function HomePage() {
     setSort(next);
     store.updatePreferences({ sort: next }).catch((error: unknown) => setProblem(messageOf(error)));
   };
+  const wide = useMedia('(min-width: 900px)');
+  const open = useCallback((id: string) => navigate(runAddress(id)), []);
+  const slotted = useSlot(data ? data.cards.map((c) => c.run.id) : null, open);
+  const byId = (id: string | null) => data?.cards.find((c) => c.run.id === id);
+  const pick = (card: Card | undefined, thenOpen: boolean) => {
+    if (!card) return;
+    setSaid(`${card.run.name}. ${card.place}.`);
+    void slotted.pick(card.run.id, thenOpen);
+  };
+  const step = (way: Way) => {
+    const bays = [...(carrying.list.current?.querySelectorAll<HTMLElement>('[data-run]') ?? [])];
+    const columns = bays.filter((bay) => bay.offsetTop === bays[0]!.offsetTop).length;
+    const next = shown[nextOnShelf(ids.indexOf(slotted.picked ?? ''), way, columns, ids.length)];
+    if (next?.run.id !== slotted.picked) pick(next, false);
+  };
+  const press = (event: MouseEvent, card: Card) => {
+    // Opening a run in a new tab is the browser's business.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    pick(card, true);
+  };
+  const loaded = byId(slotted.loaded);
+  const seen = byId(slotted.shown);
   const menuCard = data?.cards.find((c) => c.run.id === menuFor);
+
+  const find = (
+    <div className="home-search">
+      <Field
+        label="Search your games"
+        hideLabel
+        type="search"
+        icon="search"
+        placeholder={wide ? 'Name, game or style' : 'Search name, game or style'}
+        value={search}
+        onValue={setSearch}
+        onFocus={() => setSearching(true)}
+      />
+    </div>
+  );
+  const top = (
+    <header className="home-top">
+      <Title>Your games</Title>
+      {wide && find}
+      {hasServer && (
+        <button
+          type="button"
+          className="icon-button home-bell"
+          aria-label={waiting === 0 ? 'Notifications' : `Notifications, ${plural(waiting, 'invite')} waiting`}
+          onClick={() => {
+            invites.reload();
+            setReading(true);
+          }}
+        >
+          <Icon name="bell" size={24} />
+          {waiting > 0 && <span className="home-dot" />}
+        </button>
+      )}
+      <Link to="/settings" className="home-profile" aria-label="Settings">
+        {data ? <Avatar profile={data.profile} size={44} /> : <Icon name="sliders" size={26} />}
+      </Link>
+    </header>
+  );
 
   return (
     <div className="page home">
-      <header className="top home-top">
-        <Title>Your games</Title>
-        <div className="home-search">
-          <Field
-            label="Search your games"
-            hideLabel
-            type="search"
-            icon="search"
-            placeholder="Search name, game or style"
-            value={search}
-            onValue={setSearch}
-            onFocus={() => setSearching(true)}
+      {!wide && top}
+      <Handheld
+        slot={slotted.slot}
+        body={slotted.body}
+        off={data?.cards.length === 0}
+        run={seen && { id: seen.run.id, name: seen.run.name, place: seen.place, badges: seen.badgeCount, landmark: seen.landmark, done: seen.done, players: seen.players }}
+        onStep={step}
+        onSelect={() => slotted.picked && open(slotted.picked)}
+      >
+        {loaded && (
+          <Cartridge
+            key={loaded.run.id}
+            name={loaded.run.name}
+            gameName={loaded.run.game_name}
+            style={loaded.run.play_style}
+            picture={<Thumbnail thumbnail={loaded.run.thumbnail} region={regionOfRun(loaded.run)} still />}
+            finished={loaded.run.finished_at !== null}
+            players={loaded.players}
           />
-        </div>
-        <div className="home-new-top">
-          <ButtonLink to="/new" kind="quiet">
-            Start a new game
-          </ButtonLink>
-        </div>
-        {hasServer && (
-          <button
-            type="button"
-            className="home-bell"
-            aria-label={waiting === 0 ? 'Notifications' : `Notifications, ${plural(waiting, 'invite')} waiting`}
-            onClick={() => {
-              invites.reload();
-              setReading(true);
-            }}
-          >
-            <Icon name="bell" size={24} />
-            {waiting > 0 && <span className="home-dot" />}
-          </button>
         )}
-        <Link to="/settings" className="home-profile" aria-label="Settings">
-          {data ? <Avatar profile={data.profile} size={44} /> : <Icon name="sliders" size={26} />}
-        </Link>
-      </header>
-      <main className="page-main" aria-busy={home.status === 'waiting'}>
+      </Handheld>
+      <main className="home-rack" aria-busy={home.status === 'waiting'}>
+        {wide ? top : find}
         {data && data.cards.length > 0 && searching && <SearchTags tags={RUN_TAGS} value={search} onValue={setSearch} />}
         {data && data.cards.length > 0 && (
           <div className="home-filters">
-            <div className="home-pills">
+            {wide ? (
               <PillGroup label="Play style" options={STYLES} value={style} onValue={setStyle} />
-            </div>
-            <div className="home-select home-style">
-              <SelectField
-                label="Play style"
-                hideLabel
-                value={style}
-                options={STYLES.map((s) => (s.value === 'all' ? { ...s, label: 'All styles' } : s))}
-                onValue={setStyle}
-              />
-            </div>
+            ) : (
+              <div className="home-select">
+                <SelectField
+                  label="Play style"
+                  hideLabel
+                  value={style}
+                  options={STYLES.map((s) => (s.value === 'all' ? { ...s, label: 'All styles' } : s))}
+                  onValue={setStyle}
+                />
+              </div>
+            )}
             <div className="home-select">
               <SelectField label="Sort by" hideLabel value={sortBy} options={SORTS} onValue={changeSort} />
             </div>
@@ -219,60 +283,76 @@ export function HomePage() {
           </div>
         )}
         <ul className="home-runs" ref={carrying.list}>
-          {shown.map(({ run, place, players, done }) => (
-            <li
-              key={run.id}
-              data-run={run.id}
-              className={canMove ? 'can-carry' : undefined}
-              onPointerDown={canMove ? (event) => carrying.press(event, run.id) : undefined}
-              // The browser's own way of dragging a link would get in the way.
-              onDragStart={canMove ? (event) => event.preventDefault() : undefined}
-            >
-              <RunCard
-                name={run.name}
-                gameName={run.game_name}
-                style={run.play_style}
-                look={run.thumbnail}
-                picture={<Thumbnail thumbnail={run.thumbnail} region={regionOfRun(run)} />}
-                finished={run.finished_at !== null}
-                players={players}
-                place={place}
-                done={done}
-                to={runAddress(run)}
+          {shown.map((card) => {
+            const { run, place, players, done } = card;
+            const state = [canMove && 'can-carry', slotted.picked === run.id && 'picked-run', slotted.away === run.id && 'away'].filter(Boolean).join(' ');
+            return (
+              <li
+                key={run.id}
+                data-run={run.id}
+                className={state || undefined}
+                onPointerDown={canMove ? (event) => carrying.press(event, run.id) : undefined}
+                // The browser's own way of dragging a link would get in the way.
+                onDragStart={canMove ? (event) => event.preventDefault() : undefined}
               >
-                <button type="button" className="run-card-button" aria-label={`Options for ${run.name}`} onClick={() => setMenuFor(run.id)}>
-                  <span>
-                    <Icon name="more" size={20} />
-                  </span>
-                </button>
-                {canMove && (
-                  <button
-                    type="button"
-                    className="run-card-button run-card-handle"
-                    aria-label={`Move ${run.name}. Drag, or use the up and down arrow keys.`}
-                    onPointerDown={(event) => carrying.start(event, run.id)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-                      event.preventDefault();
-                      move(run.id, event.key === 'ArrowUp' ? -1 : 1);
-                    }}
-                  >
+                <Cartridge
+                  name={run.name}
+                  gameName={run.game_name}
+                  style={run.play_style}
+                  picture={<Thumbnail thumbnail={run.thumbnail} region={regionOfRun(run)} />}
+                  finished={run.finished_at !== null}
+                  players={players}
+                  place={place}
+                  done={done}
+                  link={{ to: runAddress(run.id), onClick: (event) => press(event, card), current: slotted.picked === run.id }}
+                  onPicture={
+                    canMove && (
+                      <button
+                        type="button"
+                        className="cartridge-button cartridge-handle"
+                        aria-label={`Move ${run.name}. Drag, or use the arrow keys.`}
+                        onPointerDown={(event) => carrying.start(event, run.id)}
+                        onKeyDown={(event) => {
+                          const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key] as -1 | 1 | undefined;
+                          if (!by) return;
+                          event.preventDefault();
+                          move(run.id, by);
+                        }}
+                      >
+                        <span>
+                          <Icon name="drag" size={18} />
+                        </span>
+                      </button>
+                    )
+                  }
+                >
+                  <button type="button" className="cartridge-button" aria-label={`Options for ${run.name}`} onClick={() => setMenuFor(run.id)}>
                     <span>
-                      <Icon name="drag" size={20} />
+                      <Icon name="more" size={22} />
                     </span>
                   </button>
-                )}
-              </RunCard>
+                </Cartridge>
+              </li>
+            );
+          })}
+          {data && typed === '' && style === 'all' && (
+            <li>
+              <Link to="/new" className="home-empty" aria-label="Empty slot. Start a run.">
+                <Icon name="plus" size={28} />
+                Empty slot
+              </Link>
             </li>
-          ))}
+          )}
         </ul>
+        <div className="home-new">
+          <ButtonLink to="/new" wide>
+            Start a new game
+          </ButtonLink>
+        </div>
         <p className="hidden-text" role="status">
           {said}
         </p>
       </main>
-      <div className="bottom-bar home-new-bottom">
-        <ButtonLink to="/new">Start a new game</ButtonLink>
-      </div>
       {reading && (
         <InvitesSheet
           invites={invites.data ?? []}

@@ -21,11 +21,21 @@
 .cartridge-finished { border-color: var(--amber); outline: 3px solid var(--ink); }
 .cartridge-grip { flex: none; height: 9px; margin: 0 22%; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--shell-shade) 0 5px, transparent 5px 10px); }
 .cartridge-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; min-height: 2.6em; align-content: center; overflow: hidden; font: 400 13px/1.28 var(--display); -webkit-text-stroke: .3px currentColor; overflow-wrap: anywhere; }
-.cartridge .tube { flex: 1 0 auto; border-width: 3px; border-radius: 15px; }
+.cartridge-glass { position: relative; flex: 1 0 auto; display: grid; }
+.cartridge .tube { border-width: 3px; border-radius: 15px; }
 .cartridge .thumbnail { aspect-ratio: 5 / 3; }
 .cartridge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 6px; font-weight: 600; font-size: 14px; line-height: 1.2; }
 .cartridge-label { padding: 1px 6px 2px; border-radius: 6px; background: var(--on-action); color: var(--ink); font-weight: 700; }
 .cartridge-done { background: var(--amber); }
 .cartridge-fact { overflow: hidden; font-weight: 600; font-size: 14px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+/* The whole cartridge is the link, so this lies over everything but the buttons. */
+.cartridge-name a { text-decoration: none; }
+.cartridge-name a::after { content: ''; position: absolute; z-index: 1; inset: -4px; border-radius: 28px 28px 16px 16px; }
+.cartridge-name a:focus-visible { outline: none; }
+.cartridge-name a:focus-visible::after { outline: 4px solid var(--ink); outline-offset: 7px; }
+.cartridge-button { position: absolute; z-index: 2; right: 0; bottom: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.cartridge-button span { display: grid; place-items: center; width: 32px; height: 32px; padding-bottom: 3px; border: 3px solid var(--ink); border-radius: 11px; background: var(--key); box-shadow: inset 0 -4px 0 var(--cream-shade); }
+.cartridge-handle { top: 0; bottom: auto; touch-action: none; cursor: grab; }
+.cartridge:has(> .cartridge-button) > .cartridge-fact { margin-right: 32px; }
 .cartridge-pins { position: absolute; left: 24px; right: 24px; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--pins) 0 7px, transparent 7px 11px); }
 @media (min-width: 900px) { .cartridge-name { font-size: 14px; } .cartridge-row, .cartridge-fact { font-size: 15px; } }

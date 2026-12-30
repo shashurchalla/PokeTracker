@@ -1,27 +1,62 @@
-.home-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px 6px; }
-.home-top h1 { font-size: 28px; }
-.home-search { grid-column: 1 / -1; grid-row: 2; }
-.home-new-top { display: none; }
-.home-profile { display: grid; place-items: center; min-width: 48px; min-height: 48px; border: 2px solid var(--on-red); border-radius: 50%; }
-.home-bell { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--night); color: var(--on-red); cursor: pointer; }
-.home-dot { position: absolute; top: 9px; right: 10px; width: 13px; height: 13px; border: 2px solid var(--night); border-radius: 50%; background: var(--gold); }
-.home-filters { display: flex; gap: 10px; }
-.home-pills { display: none; }
-.home-select { flex: 1; }
-.home-select select { height: 44px; padding-bottom: 4px; border-width: 3px; border-radius: 14px; background: var(--key); box-shadow: inset 0 -5px 0 var(--cream-shade); color: var(--ink); font-weight: 600; }
-.home-select .field-select::after { top: 13px; border-color: var(--ink); }
-.home { overflow-x: clip; }
-.home-runs { position: relative; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-
-@media (min-width: 900px) {
-  .home-top { display: flex; gap: 24px; }
-  .home-top h1 { font-size: 36px; }
-  .home-search { flex: 1; }
-  .home-new-top { display: block; }
-  .home-new-bottom { display: none; }
-  .home-filters { align-items: center; justify-content: space-between; }
-  .home-pills { display: block; }
-  .home-style { display: none; }
-  .home-select { flex: none; width: 190px; }
-  .home-runs { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+.home { gap: 26px; overflow-x: clip; }
+.home-top { display: flex; align-items: center; gap: 10px; }
+.home > .home-top { padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+.home > .home-top + .handheld { margin-top: -10px; }
+.home-top h1 { flex: 1; min-width: 0; font-size: 23px; }
+.home-profile { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border: 3px solid var(--ink); border-radius: 50%; background: var(--key); color: var(--ink); text-decoration: none; }
+.home-bell { position: relative; }
+.home-dot { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border: 3px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--cream-lit), transparent 45%), var(--red); }
+.home > .handheld { padding-inline: 15px; }
+/* The rack the cartridges stand in */
+.home-rack {
+  --drop: var(--cream-shade);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px calc(18px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  border-radius: 44px 44px 0 0;
+  background: var(--cream);
+  box-shadow: inset 0 6px 0 var(--cream-lit);
 }
+.home-filters { display: flex; gap: 10px; }
+.home-select { flex: 1; min-width: 0; }
+.home-select select { height: 50px; padding-bottom: 5px; border-width: 3px; border-radius: 16px; background: var(--key); box-shadow: inset 0 -7px 0 var(--cream-shade); color: var(--ink); font-weight: 600; cursor: pointer; }
+.home-select .field-select::after { top: 14px; border-color: var(--ink); }
+.home-runs { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin: 0; padding: 0; list-style: none; }
+.home-runs > li { min-width: 0; border-radius: 26px 26px 14px 14px; }
+.picked-run .cartridge { outline: 6px solid var(--amber); }
+.picked-run .cartridge-finished { outline-offset: 3px; box-shadow: inset 0 5px 0 var(--glass-shine), inset 0 -7px 0 var(--shell-shade), 0 0 0 3px var(--ink); }
+.home-empty { display: grid; place-content: center; justify-items: center; gap: 6px; height: 100%; min-height: 200px; border-radius: 26px 26px 14px 14px; background: var(--well); box-shadow: inset 0 9px 0 var(--well-shade); color: var(--ink); font-weight: 600; text-decoration: none; }
+/* Its cartridge is in the air, so all that's left is the bay. It can still be pressed. */
+.away { background: var(--well); box-shadow: inset 0 9px 0 var(--well-shade); }
+.away .cartridge { opacity: 0; }
+.home-new { margin-top: auto; }
+
+/* Holding a cartridge picks it up, so a long press shouldn't select its text or open the link's menu. */
+.can-carry { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* A run in the player's hand. It sits above the others, and swings from where it's held. */
+.carried { position: relative; z-index: 3; will-change: transform; }
+.carried-held .cartridge { scale: 1.04; filter: drop-shadow(0 16px 10px var(--shade)); }
+.carrying, .carrying * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+@media (min-width: 600px) and (max-width: 899px) { .home-runs { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); } }
+@media (min-width: 900px) {
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 31.5vw, 400px); align-items: start; gap: 32px; width: 100%; max-width: 1640px; margin: 0 auto; padding: 26px 34px 40px; }
+  .home > .handheld { grid-area: 1 / 2; padding-inline: 0; }
+  .home-rack { grid-area: 1 / 1; min-height: min(784px, calc(100vh - 66px)); gap: 18px; padding: 26px 30px 32px; border-radius: 52px; box-shadow: inset 0 6px 0 var(--cream-lit), inset 0 -9px 0 var(--cream-shade), 0 9px 0 var(--room-shadow); }
+  .home-top { gap: 12px; }
+  .home-top h1 { font-size: 27px; }
+  .home-search { flex: 0 1 300px; }
+  .home-search input { height: 48px; }
+  .home-search .field-box > svg { top: 13px; }
+  .home-filters { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .home-select { flex: none; width: 190px; }
+  .home-runs { grid-template-columns: repeat(auto-fill, minmax(166px, 1fr)); gap: 18px 16px; }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .home-top { flex-wrap: wrap; }
+  .home-search { order: 1; flex: 1 0 100%; }
+}
+/* The handheld stays in view while a long shelf scrolls, when all of it fits. */
+@media (min-width: 900px) and (min-height: 760px) { .home > .handheld { position: sticky; top: 26px; } }

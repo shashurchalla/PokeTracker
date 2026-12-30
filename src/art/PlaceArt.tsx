@@ -24,7 +24,7 @@ const PACE = 0.35;
 const START = 0.55;
 
 /** A place drawn in lines of light, turning slowly. Only decoration, so what it shows is always said in words nearby. */
-export function PlaceArt({ place, tinted = false }: { place: Place; tinted?: boolean }) {
+export function PlaceArt({ place, tinted = false, still = false }: { place: Place; tinted?: boolean; still?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current!;
@@ -70,7 +70,7 @@ export function PlaceArt({ place, tinted = false }: { place: Place; tinted?: boo
       stop = null;
       if (!seen) return;
       draw();
-      if (!calm.matches) {
+      if (!calm.matches && !still) {
         stop = onTick((seconds) => {
           angle += seconds * PACE;
           draw();
@@ -97,6 +97,6 @@ export function PlaceArt({ place, tinted = false }: { place: Place; tinted?: boo
       recolored.disconnect();
       calm.removeEventListener('change', settle);
     };
-  }, [place, tinted]);
+  }, [place, tinted, still]);
   return <canvas ref={canvas} className="place-art" aria-hidden="true" />;
 }

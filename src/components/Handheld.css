@@ -1,0 +1,69 @@
+.handheld { --cart: 206px; --pad: 150px; --select: 128px; --glass: 298px; --stands: 74px; position: relative; padding-top: var(--stands); }
+/* Only what stands out of the slot shows. The rest is inside. */
+.handheld-slot { position: absolute; top: 0; left: 50%; width: var(--cart); height: var(--stands); margin-left: calc(var(--cart) / -2); clip-path: inset(-400px -20px 0); }
+.handheld-slot .cartridge { height: auto; }
+.handheld-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px 24px 34px;
+  border-radius: 52px 52px 104px 52px;
+  background: var(--red);
+  box-shadow: inset 0 9px 0 var(--red-lit), inset 0 -14px 0 var(--red-shade), inset 10px 0 0 color-mix(in srgb, var(--red), var(--red-lit) 45%), inset -10px 0 0 color-mix(in srgb, var(--red), var(--red-shade) 60%), 0 12px 0 var(--room-shadow);
+}
+.handheld-lip { position: absolute; top: 0; left: 50%; width: calc(var(--cart) + 26px); height: 13px; margin-left: calc((var(--cart) + 26px) / -2); border-radius: 0 0 12px 12px; background: var(--ink); }
+.handheld-bezel { padding: 15px 15px 20px; border-radius: 50px; background: var(--cream); box-shadow: inset 0 6px 0 var(--cream-lit), inset 0 -8px 0 var(--cream-shade), 0 7px 0 var(--red-shade); }
+.handheld-screen { display: flex; flex-direction: column; height: var(--glass); border-radius: 38px; color: var(--tube-text); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.handheld-picture { flex: 1; min-height: 0; }
+.handheld-read { flex: none; display: flex; flex-direction: column; gap: 3px; min-height: 37%; padding: 9px 22px 16px; border-top: 3px solid var(--glow); background: var(--tube); animation: read 480ms steps(16); }
+@keyframes read { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.handheld-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 400 17px/1.25 var(--display); overflow-wrap: anywhere; text-shadow: var(--halo); }
+.handheld-where { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-weight: 600; line-height: 1.3; }
+.handheld-blocks { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
+.handheld-blocks i { height: 12px; border: 2px solid var(--glow); border-radius: 3px; }
+.handheld-blocks .on { border-color: var(--line-amber); background: var(--line-amber); animation: block 160ms backwards; }
+@keyframes block { from { background: transparent; border-color: var(--glow); } }
+/* The tube warming up: a line, then the picture. */
+.handheld-cold > * { animation: tube-on 900ms var(--ease) backwards; }
+@keyframes tube-on { 0% { scale: 0 .01; filter: brightness(4); } 35% { scale: 1 .015; filter: brightness(4); } 70% { scale: 1; filter: brightness(1.8); } }
+
+.handheld-keys { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 6px; }
+.handheld-pad { --arm: calc(var(--pad) / 3); position: relative; display: grid; grid-template: repeat(3, var(--arm)) / repeat(3, var(--arm)); margin-bottom: 9px; perspective: 500px; filter: drop-shadow(0 9px 0 var(--red-shade)); transition: transform var(--quick) var(--ease); }
+.handheld-pad::after { content: ''; grid-area: 2 / 2; background: radial-gradient(circle at 50% 45%, var(--ink-muted), transparent 40%), var(--ink); }
+.handheld-pad button { display: grid; place-items: center; padding: 0; border: 0; background: var(--ink); color: var(--amber); cursor: pointer; transition: color var(--quick) var(--ease); }
+.handheld-pad .pad-up { grid-area: 1 / 2; border-radius: 16px 16px 0 0; box-shadow: inset 0 5px 0 var(--ink-muted); }
+.handheld-pad .pad-left { grid-area: 2 / 1; border-radius: 16px 0 0 16px; box-shadow: inset 0 4px 0 var(--ink-muted); }
+.handheld-pad .pad-right { grid-area: 2 / 3; border-radius: 0 16px 16px 0; box-shadow: inset 0 4px 0 var(--ink-muted); }
+.handheld-pad .pad-down { grid-area: 3 / 2; border-radius: 0 0 16px 16px; }
+.handheld-pad button:focus-visible { z-index: 1; outline-color: var(--cream-lit); outline-offset: -5px; }
+/* It rocks towards the side that's pressed. */
+.handheld-pad:has(.pad-up:active:enabled) { transform: perspective(500px) rotateX(9deg); }
+.handheld-pad:has(.pad-down:active:enabled) { transform: perspective(500px) rotateX(-9deg); }
+.handheld-pad:has(.pad-left:active:enabled) { transform: perspective(500px) rotateY(-9deg); }
+.handheld-pad:has(.pad-right:active:enabled) { transform: perspective(500px) rotateY(9deg); }
+.handheld-pad button:active:enabled { color: var(--amber-lit); }
+.handheld-pad button:disabled { color: var(--ink-muted); cursor: default; }
+.handheld-select { flex: none; display: grid; place-items: center; width: var(--select); height: var(--select); padding: 0 0 6px; border: var(--border); border-radius: 50%; background: radial-gradient(circle at 36% 28%, var(--amber-lit) 0 12%, transparent 46%), var(--amber); box-shadow: inset 0 -9px 0 var(--amber-shade), 0 9px 0 var(--red-shade); color: var(--ink); font: 400 17px/1 var(--display); -webkit-text-stroke: .5px currentColor; cursor: pointer; transition: translate var(--quick) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease); }
+.handheld-select span { rotate: -14deg; }
+.handheld-select:active:enabled { translate: 0 7px; box-shadow: inset 0 -5px 0 var(--amber-shade), 0 2px 0 var(--red-shade); }
+.handheld-select:focus-visible { outline-color: var(--cream-lit); }
+.handheld-select:disabled { background: var(--off); box-shadow: inset 0 -9px 0 var(--off-shade), 0 9px 0 var(--red-shade); color: var(--ink-muted); cursor: default; }
+.handheld-holes { width: 220px; max-width: 80%; height: 8px; margin: -4px 0 0 14px; background: repeating-linear-gradient(90deg, var(--red-shade) 0 30px, transparent 30px 38px); }
+
+/* A copy of a cartridge on its way to the slot. */
+.flying { position: fixed; z-index: 5; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.flying .cartridge { height: auto; }
+
+@media (max-width: 899px) {
+  .handheld { --pad: 144px; --select: 122px; --glass: 280px; width: min(100%, 420px); margin: 0 auto; }
+}
+@media (max-width: 379px) {
+  .handheld { --pad: 135px; --select: 96px; --cart: 184px; }
+  .handheld-body { padding-inline: 18px; }
+  .handheld-keys { padding-inline: 0; }
+  .handheld-read { padding-inline: 16px; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .handheld { --pad: 138px; --select: 110px; --glass: 270px; }
+}

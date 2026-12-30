@@ -3,7 +3,7 @@
 
 /* Pages and tabs */
 @keyframes arrive { from { opacity: 0; translate: 0 8px; } }
-.page-main, .tracker-main, .tracker-aside > *, .new-run-columns, .team-grid, .team-aside > section { animation: arrive var(--calm) var(--ease); }
+.page-main, .home-rack, .tracker-main, .tracker-aside > *, .new-run-columns, .team-grid, .team-aside > section { animation: arrive var(--calm) var(--ease); }
 @keyframes leave { to { opacity: 0; transform: translateY(24px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
@@ -13,15 +13,15 @@
 .toast { animation: arrive var(--calm) var(--spring); }
 
 /* Colors and shapes that change */
-.button, .icon-button, .pill span, .switch-track, .field input, .field select, .run-card-button span, .mon-box span, .entry-step, .entry-fact,
+.button, .icon-button, .pill span, .switch-track, .field input, .field select, .cartridge-button span, .mon-box span, .entry-step, .entry-fact,
 .tracker-link, .tracker-home, .match, .game-row, .rule-tile, .style-card, .picker-place .tube, .picker-import .button, .picture-grid button,
 .picture-colors span, .settings-theme span, .menu-choice span, .home-bell, .home-profile, .list-row, .settings-link, .player-pills a {
   transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease), box-shadow var(--quick) var(--ease),
     filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--quick) var(--ease);
 }
-.run-card, .stop, .mon-card, .team-row { transition: background-color var(--calm) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--calm) var(--ease); }
+.cartridge, .stop, .mon-card, .team-row { transition: background-color var(--calm) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease), scale var(--quick) var(--ease), translate var(--calm) var(--ease); }
 .thumbnail img, .stop-art, .art, .art img, .art svg, .rule-tile-art svg, .style-icon svg { transition: scale var(--calm) var(--ease), rotate var(--calm) var(--ease), background-color var(--calm) var(--ease); }
-.icon-button svg, .button svg, .tracker-link svg, .tracker-home svg, .run-card-button svg, .home-bell svg { transition: translate var(--quick) var(--ease), rotate var(--calm) var(--ease), scale var(--quick) var(--ease); }
+.icon-button svg, .button svg, .tracker-link svg, .tracker-home svg, .cartridge-button svg, .home-bell svg { transition: translate var(--quick) var(--ease), rotate var(--calm) var(--ease), scale var(--quick) var(--ease); }
 .track > span, .bar { transition: width 400ms var(--ease); }
 .stop-dot, .stop-line, .badge-bar span, .new-run-steps span { transition: background-color var(--calm) var(--ease), border-color var(--calm) var(--ease); }
 
@@ -31,7 +31,7 @@
 /* Pressing, on any device */
 .button:active:not(:disabled), .button.button:active:not(:disabled) { translate: 0 5px; box-shadow: inset 0 4px 0 var(--lit), inset 0 -4px 0 var(--lip); }
 .pill:active input:not(:checked) + span { translate: 0 3px; box-shadow: 0 2px 0 var(--key-shade); }
-.icon-button:active:not(:disabled), .entry-step:active:not(:disabled), .run-card-button:active span, .mon-box:active span { scale: .95; }
+.icon-button:active:not(:disabled), .entry-step:active:not(:disabled), .cartridge-button:active span, .mon-box:active span { scale: .95; }
 .stop:is(a, button):active, .match:active, .rule-tile:active, .picture-grid button:active { scale: .985; }
 
 /* Hovering, only where there's something to hover with. A run being carried is left alone. */
@@ -46,9 +46,12 @@
   .entry-step:hover:not(:disabled), .entry-evolve:hover { filter: brightness(1.2); }
   .entry-step:hover:not(:disabled) { scale: 1.06; }
 
-  html:not(.carrying) .run-card:has(h2 a):hover { translate: 0 -3px; filter: brightness(1.06); }
-  html:not(.carrying) .run-card:has(h2 a):hover .thumbnail img { scale: 1.07; }
-  .run-card-button:hover span, .mon-box:hover span { scale: 1.12; }
+  html:not(.carrying) article.cartridge:hover { translate: 0 -6px; filter: brightness(1.06); }
+  html:not(.carrying) article.cartridge:hover .thumbnail img { scale: 1.07; }
+  .home-empty:hover { filter: brightness(1.04); }
+  .handheld-select:hover:enabled { filter: brightness(1.06); }
+  .handheld-pad button:hover:enabled { color: var(--amber-lit); }
+  .cartridge-button:hover span, .mon-box:hover span { scale: 1.12; }
 
   .stop:is(a, button):hover, .mon-card:hover { translate: 0 -3px; filter: brightness(1.07); }
   .stop:is(a, button):hover .stop-art > *, .mon-card:hover .art img, .match:hover .art img { scale: 1.1; rotate: -3deg; }
