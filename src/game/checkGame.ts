@@ -1,5 +1,7 @@
 // Checks a game's data before it's used, whoever it came from. Matches data/games/game.schema.json.
 
+import { isPlainText } from '../data/plainText';
+
 export interface Stop {
   id: string;
   name: string;
@@ -33,6 +35,7 @@ function checkFields(value: unknown, required: string[], limits: Record<string, 
     if (limit === null) {
       if (!others.includes(key)) throw new Error('Something unexpected is in this game.');
     } else if (typeof row[key] !== 'string' || Array.from(row[key]).length > limit) throw new Error(`${key} is too long.`);
+    else if (!isPlainText(row[key])) throw new Error(`${key} has something in it that isn't text.`);
   }
   return row;
 }

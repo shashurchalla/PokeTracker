@@ -1,4 +1,4 @@
-import { LIMITS } from '../data/store';
+import { isPlainText, LIMITS } from '../data/store';
 import { MAX_STOPS } from './checkGame';
 import type { Stop } from './checkGame';
 
@@ -31,8 +31,7 @@ export function readList(text: string, existing: readonly Stop[]): PastedList {
     const line = raw.replaceAll('\t', ' ').trim();
     if (!line) return;
     const where = `Line ${index + 1}`;
-    // Control characters and broken text are what a file that isn't text looks like.
-    if (/[\p{Cc}\ufffd]/u.test(line)) return void problems.push(`${where} has something in it that isn't text.`);
+    if (!isPlainText(line)) return void problems.push(`${where} has something in it that isn't text.`);
     const comma = line.lastIndexOf(',');
     const after = comma === -1 ? '' : line.slice(comma + 1).trim();
     const isGym = comma > 0 && /^\d+$/.test(after);

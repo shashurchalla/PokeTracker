@@ -1,6 +1,7 @@
 // Checks a backup file as strictly as if a stranger had written it. Anything unexpected refuses the whole file.
 import { checkGame } from '../game/checkGame';
-import { pictureInfo } from './pictureInfo';
+import { wholePicture } from './pictureInfo';
+import { isPlainText } from './plainText';
 import { PLAYER_ID } from './player';
 import { LIMITS, PATTERNS, StoreError } from './records';
 import type { Attempt, Badge, CustomGame, Death, Encounter, Position, Profile, Run, RunMember, RunRule } from './records';
@@ -21,7 +22,7 @@ export interface Backup {
 
 type Check = (value: unknown) => boolean;
 const text = (min: number, max: number): Check => (v) =>
-  typeof v === 'string' && v.trim().length >= min && Array.from(v).length <= max;
+  typeof v === 'string' && v.trim().length >= min && Array.from(v).length <= max && isPlainText(v);
 const like = (pattern: RegExp): Check => (v) => typeof v === 'string' && pattern.test(v);
 const oneOf = (...values: string[]): Check => (v) => typeof v === 'string' && values.includes(v);
 const maybe = (check: Check): Check => (v) => v === null || check(v);
@@ -161,7 +162,7 @@ export function checkBackup(file: string): Backup {
   need(b.runs.every((r) => !r.thumbnail.startsWith('image:') || pictures.has(r.thumbnail)));
   need(b.thumbnails.every((t) => t.id.startsWith('image:')));
   for (const { type, data } of b.thumbnails) {
-    const info = pictureInfo(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+    const info = wholePicture(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
     need(info?.type === type && Math.max(info.width, info.height) <= LIMITS.thumbnailSide);
   }
 

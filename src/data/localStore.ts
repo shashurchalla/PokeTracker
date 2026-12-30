@@ -3,7 +3,8 @@ import { checkBackup } from './backup';
 import type { Backup } from './backup';
 import { newId } from './ids';
 import { PLAYER_ID } from './player';
-import { pictureInfo } from './pictureInfo';
+import { wholePicture } from './pictureInfo';
+import { isPlainText } from './plainText';
 import { LIMITS, PATTERNS, secondCatch, StoreError } from './records';
 import type {
   Attempt,
@@ -200,6 +201,7 @@ function cleanText(value: unknown, max: number, what: string): string {
   const text = value.trim();
   if (!text) throw invalid(`${what} can't be empty.`);
   if (lengthOf(text) > max) throw invalid(`${what} can be up to ${max} characters.`);
+  if (!isPlainText(text)) throw invalid(`${what} has something in it that isn't text.`);
   return text;
 }
 
@@ -755,7 +757,7 @@ export function createLocalStore(): Store {
       if (!/^image\/(webp|jpeg|png)$/.test(picture.type)) throw invalid("That picture can't be used.");
       if (picture.size > LIMITS.thumbnailBytes) throw invalid('That picture is too large.');
       const data = await picture.arrayBuffer();
-      const info = pictureInfo(new Uint8Array(data));
+      const info = wholePicture(new Uint8Array(data));
       if (info?.type !== picture.type || Math.max(info.width, info.height) > LIMITS.thumbnailSide) throw invalid("That picture can't be used.");
       const id = `image:${PLAYER_ID}/${newId()}.webp`;
       await write((t) => t.add('thumbnails', { id, type: picture.type, data }));

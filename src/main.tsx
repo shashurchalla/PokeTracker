@@ -5,6 +5,7 @@ import '../design/tokens.css';
 import './styles/base.css';
 import { App } from './App';
 import { ErrorCatcher } from './components/ErrorPage';
+import { FilesOut } from './components/FilesOut';
 import { store } from './data/store';
 import { showTheme } from './theme';
 
@@ -16,6 +17,7 @@ const start = () =>
     <StrictMode>
       <ErrorCatcher>
         <App />
+        <FilesOut />
       </ErrorCatcher>
     </StrictMode>,
   );

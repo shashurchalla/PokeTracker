@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
-import { LIMITS } from '../data/store';
+import { LIMITS, plainText } from '../data/store';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import './Field.css';
@@ -31,7 +31,7 @@ export function Field({ label, value, onValue, hint, error, icon, hideLabel, ...
           {...rest}
           id={id}
           value={value}
-          onChange={(event) => onValue(event.target.value)}
+          onChange={(event) => onValue(plainText(event.target.value))}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}-note` : undefined}
         />

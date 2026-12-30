@@ -18,6 +18,7 @@ import type {
 } from './records';
 
 export * from './records';
+export { isPlainText, plainText } from './plainText';
 
 export interface NewRun {
   name: string;
