@@ -8,13 +8,15 @@ export interface Tag {
   height: number;
   /** Higher ones choose first. */
   rank: number;
+  /** From the middle of its stop, when it isn't the usual. */
+  apart?: number;
 }
-export type Side = 'right' | 'left' | 'below' | 'above';
+export type Side = 'right' | 'left' | 'below' | 'above' | 'right-below' | 'left-below' | 'right-above' | 'left-above';
 
 /** From the middle of a stop to its tag. */
 export const APART = 14;
 const DOT = 9;
-const SIDES: Side[] = ['right', 'left', 'below', 'above'];
+const SIDES: Side[] = ['right', 'left', 'below', 'above', 'right-below', 'left-below', 'right-above', 'left-above'];
 
 export interface Area {
   left: number;
@@ -24,9 +26,12 @@ export interface Area {
 }
 const meet = (a: Area, b: Area) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-function areaOf({ x, y, width, height }: Tag, side: Side): Area {
-  const left = side === 'right' ? x + APART : side === 'left' ? x - APART - width : x - width / 2;
-  const top = side === 'below' ? y + APART : side === 'above' ? y - APART - height : y - height / 2;
+function areaOf({ x, y, width, height, apart = APART }: Tag, side: Side): Area {
+  const [across, down] = side.split('-') as [string, string?];
+  // At a corner it's as close as beside.
+  const [far, deep] = down ? [apart - 3, apart - 6] : [apart, apart];
+  const left = across === 'right' ? x + far : across === 'left' ? x - far - width : x - width / 2;
+  const top = side === 'below' || down === 'below' ? y + deep : side === 'above' || down === 'above' ? y - deep - height : y - height / 2;
   return { left, top, right: left + width, bottom: top + height };
 }
 

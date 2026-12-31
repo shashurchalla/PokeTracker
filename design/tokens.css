@@ -57,6 +57,8 @@
   --line-amber: #FFBE4D;
   --place-cave: #8DFFE4;  --place-volcano: #FF8F7A;  --place-dome: #9DB8FF;  --place-peak: #86DCFF;  --place-town: #FFD9A0;
   --place-forest: #B4EC7C;  --place-tower: #D9A8FF;  --place-city: #D3DADE;  --place-harbour: #FFB199;  --place-trophy: #8DFFE4;
+  --mark-fire: #FF8F63;  --mark-rock: #F0DCAE;  --mark-green: #74E392;  --mark-boat: #FFB199;  --mark-home: #FFE3A6;  --mark-tower: #D6A8FF;  --mark-snow: #DAFFF6;  --mark-fort: #A9EFE0;
+  --beam-red: #FF3B2A;  --beam-blue: #2F7DFF;
 
   /* players, by the order they joined. Tag is for name tags, chart is for graph bars. */
   --player-1-tag: #FFBE4D;  --player-1-chart: #C99410;
@@ -149,6 +151,7 @@
   --line-amber: #C65A00;
   --place-cave: #0B5A52;  --place-volcano: #B3402A;  --place-dome: #3A57AD;  --place-peak: #1C7399;  --place-town: #96640F;
   --place-forest: #4C7D17;  --place-tower: #7A3FA8;  --place-city: #56626A;  --place-harbour: #B04A30;  --place-trophy: #0B5A52;
+  --mark-fire: #C2481C;  --mark-rock: #8B6A2B;  --mark-green: #2C7A3D;  --mark-boat: #B04A30;  --mark-home: #9A6A1C;  --mark-tower: #7A4596;  --mark-snow: #3F6B8A;  --mark-fort: #0B5A52;
   --shade: rgba(16, 52, 48, .62);
 }
 
@@ -171,5 +174,6 @@
   --alive: #DCB8FF;
   --loss-text: #A3195B;
   --place-cave: #DCB8FF;  --place-trophy: #DCB8FF;
+  --mark-rock: #F5C9E6;  --mark-green: #A48BFF;  --mark-home: #FFD3B8;  --mark-tower: #E2B5FF;  --mark-snow: #F8EFFF;  --mark-fort: #DCC9F7;
   --shade: rgba(13, 5, 31, .76);
 }

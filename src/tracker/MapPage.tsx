@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { PlaceArt } from '../art/PlaceArt';
 import { Button, ButtonLink } from '../components/Button';
@@ -9,16 +9,16 @@ import { Sheet } from '../components/Sheet';
 import { store } from '../data/store';
 import type { AttemptDetails, Encounter } from '../data/store';
 import { useMedia } from '../data/useMedia';
-import { regionOfRun } from '../game/games';
 import type { Stop } from '../game/games';
 import { nameOf, pokedexNo } from '../game/pokemon';
-import { beatenIn, isAlive, isCatch, isLeague, leaderOf, shownAt, stopName } from '../game/progress';
+import { badgeGyms, beatenIn, isAlive, isCatch, isLeague, leaderOf, nextGym, shownAt, stopName } from '../game/progress';
 import type { Gym } from '../game/progress';
-import { atlasFor } from '../map/atlas';
+import { atlasesFor } from '../map/atlas';
 import { RouteMap } from '../map/RouteMap';
 import type { StopName } from '../map/RouteMap';
 import { Link, navigate, useAddress } from '../router';
 import { CapPill, Layout } from './Layout';
+import { MapLayers, useMapLayers } from './MapLayers';
 import { AlsoHere, Art, callName, DeathSheet, GymSheet, Hero, levelText, monOf, useBeatGym, useHere, useLogMore } from './parts';
 import { EveryoneAt, playerColors, useOthersAt } from './players';
 import { spotOf, useRun } from './RunContext';
@@ -64,10 +64,8 @@ function lookOfStop(stop: Stop, here: Encounter[], attempt: AttemptDetails, beat
   };
 }
 
-const NOWHERE = -1;
-
 export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
-  const { run, open, game, spot: openSpot, base, canEdit, me, viewing, players, together, linked, who, everyone } = useRun();
+  const { run, open, game, maps, spot: openSpot, base, canEdit, me, viewing, players, together, linked, who, everyone } = useRun();
   const attempt = past ?? open;
   const isPast = past !== undefined;
   const readOnly = isPast || !canEdit;
@@ -78,12 +76,30 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
   const { query } = useAddress();
   const indexOf = (id: string | null) => game.stops.findIndex((s) => s.id === id);
   const here = indexOf(spot);
-  const [picked, setPicked] = useState(() => Math.max(0, [indexOf(query.get('at')), here].find((i) => i >= 0) ?? 0));
+  const [picked, setPickedStop] = useState(() => Math.max(0, [indexOf(query.get('at')), here].find((i) => i >= 0) ?? 0));
   const [gym, setGym] = useState<Gym | null>(null);
   const [missed, setMissed] = useState<Encounter | null>(null);
   const gyms = useBeatGym();
-  const region = regionOfRun(run);
-  const atlas = useMemo(() => atlasFor(game, region), [game, region]);
+  const layers = useMapLayers();
+  const [choosing, setChoosing] = useState(false);
+
+  // A game can have more than one map. Stops are counted through the whole game here, and along its own map on each.
+  const atlases = useMemo(() => atlasesFor(game, maps), [game, maps]);
+  const mapWith = (index: number) => Math.max(0, atlases.findIndex((a) => a.stops.some((s) => s.index === index)));
+  const [mapNo, setMapNo] = useState(() => mapWith(picked));
+  const atlas = atlases[mapNo] ?? atlases[0]!;
+  const onMap = (index: number) => atlas.stops.findIndex((s) => s.index === index);
+  const setPicked = (index: number) => {
+    setPickedStop(index);
+    setMapNo(mapWith(index));
+  };
+  // They moved on, so the map goes along.
+  const wasHere = useRef(here);
+  useEffect(() => {
+    if (here === wasHere.current) return;
+    wasHere.current = here;
+    if (here >= 0) setMapNo(mapWith(here));
+  });
 
   const standing = (stop: Stop) => players.filter((p) => positions.some((x) => x.user_id === p.id && x.location_id === stop.id));
   const nowHere = (id: string) => `${who(id)} ${who(id) === 'You' ? 'are' : 'is'} here`;
@@ -91,18 +107,34 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
     const all = attempt.encounters.filter((e) => e.location_id === stop.id);
     return { stop, here: all, look: lookOfStop(stop, all, attempt, beaten, readOnly, linked) };
   });
-  const names = looks.map(({ stop, look }): StopName => ({
-    name: stop.name,
-    title: look.title,
-    lost: look.lost,
-    icon: look.type ? <TypeIcon type={look.type} size={15} /> : <Icon name={MARKS[look.kind]} size={15} />,
-    who: standing(stop).map((p) => nowHere(p.id)).join(', '),
-  }));
+  const badges = badgeGyms(game);
+  const names = atlas.stops.map(({ index }): StopName => {
+    const { stop, look } = looks[index]!;
+    const gym = badges.findIndex((g) => g.id === stop.id);
+    return {
+      title: look.title,
+      lost: look.lost,
+      icon: look.type ? <TypeIcon type={look.type} size={15} /> : look.kind === 'gone' ? <Icon name="close" size={15} /> : undefined,
+      gym: gym < 0 ? undefined : gym + 1,
+      beaten: look.kind === 'beaten',
+      who: standing(stop).map((p) => nowHere(p.id)).join(', '),
+    };
+  });
   // Whoever is being looked at leads. Someone who hasn't said where they are is at the start.
   const crew = [viewing, ...players.filter((p) => p.id !== viewing.id)].flatMap((p) => {
     const at = indexOf(positions.find((x) => x.user_id === p.id)?.location_id ?? null);
-    return at < 0 && p.id !== viewing.id ? [] : [{ id: p.id, stop: Math.max(0, at), tag: Math.max(0, players.findIndex((x) => x.id === p.id)) }];
+    const lead = p.id === viewing.id;
+    const stop = at < 0 && !lead ? -1 : onMap(Math.max(0, at));
+    return stop < 0 ? [] : [{ id: p.id, stop, tag: Math.max(0, players.findIndex((x) => x.id === p.id)), lead }];
   });
+  const next = isPast ? null : nextGym(game, beaten);
+  const openMap = (map: number) => {
+    // Something on the map that opens is picked, so what's said beside it fits.
+    const stops = atlases[map]!.stops;
+    const best = stops.find((s) => s.index === here) ?? stops.filter((s) => s.index <= here).at(-1) ?? stops[0];
+    if (best) setPickedStop(best.index);
+    setMapNo(map);
+  };
 
   const card = ({ stop, here: all, look }: (typeof looks)[number], index: number) => {
     const { main } = shownAt(all, stop.id);
@@ -211,7 +243,7 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
               ) : (
                 <>
                   <span className="tube stop-tube">
-                    <PlaceArt place={atlas.stops[picked]!.mark.place} tinted />
+                    <PlaceArt place={atlases[mapWith(picked)]!.stops.find((s) => s.index === picked)!.mark.place} tinted />
                   </span>
                   <div>
                     <h2 className="picked-name">{at.look.title}</h2>
@@ -228,7 +260,33 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
         ) : undefined
       }
     >
-      <RouteMap of={`${attempt.attempt.id} ${viewing.id}`} run={canEdit && !isPast ? run.id : null} atlas={atlas} names={names} crew={crew} here={here < 0 ? NOWHERE : here} picked={picked} onPick={setPicked} />
+      <RouteMap
+        of={`${attempt.attempt.id} ${viewing.id}`}
+        run={canEdit && !isPast ? run.id : null}
+        atlas={atlas}
+        names={names}
+        crew={crew}
+        here={onMap(here)}
+        gone={atlas.stops.filter((s) => s.index <= here).length - 1}
+        picked={onMap(picked)}
+        next={next ? onMap(indexOf(next.id)) : -1}
+        off={layers.off}
+        onPick={(stop) => setPicked(atlas.stops[stop]!.index)}
+        onLayers={() => setChoosing(true)}
+      >
+        {atlases.length > 1 ? (
+          <div className="map-tabs map-controls" role="group" aria-label="Regions">
+            {atlases.map(({ name }, i) => (
+              <button key={name} type="button" aria-pressed={name === atlas.name} onClick={() => openMap(i)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          atlas.drawn && <p className="map-region">{atlas.name}</p>
+        )}
+      </RouteMap>
+      {choosing && <MapLayers layers={layers} onClose={() => setChoosing(false)} />}
       {game.stops.length === 0 && <p className="dashed">This game has no stops.</p>}
       {!wide && at && (
         <section className="map-picked" aria-label="Picked stop">
@@ -247,7 +305,6 @@ export function MapPage({ attempt: past }: { attempt?: AttemptDetails }) {
   );
 }
 
-const MARKS = { caught: 'team', gone: 'close', open: 'plus', gym: 'gym', beaten: 'done' } as const;
 const SAID: Record<CardLook['kind'], (readOnly: boolean, text: ReactNode) => ReactNode> = {
   open: (readOnly) => (readOnly ? 'Nothing is logged here.' : 'Nothing is logged here yet.'),
   gone: () => 'Marked as a null encounter.',

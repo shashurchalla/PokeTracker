@@ -1,10 +1,10 @@
 // Moves the map: the camera, fingers and wheels, the trip along the way, and the name tags that go with it.
 import { onTick } from '../art/clock';
-import type { Atlas } from './atlas';
-import { clampTo, dragged, landedAt, mix, overview, project, zoomedAt } from './camera';
+import type { Atlas, Sight, Spot } from './atlas';
+import { clampTo, dragged, landedAt, mix, overview, project, TILT, turnedAt, zoomedAt } from './camera';
 import type { Camera, Point } from './camera';
-import { drawGround, drawLive, fadeOut, inksOf, readyOne } from './draw';
-import type { Craft, View } from './draw';
+import { drawGround, drawLive, fadeOut, inksOf } from './draw';
+import type { Craft, Hidden, View } from './draw';
 import type { Landing } from './glass';
 import { placeLabels } from './labels';
 import type { Area, Tag } from './labels';
@@ -16,14 +16,22 @@ export interface Crew {
   stop: number;
   /** Which of the players' colors is theirs. */
   tag: number;
+  /** Whose way is drawn. */
+  lead: boolean;
 }
+/** Stops are counted along this map, and -1 is none of them. */
 export interface Scene {
   atlas: Atlas;
-  /** Whose way is drawn. They're first in `crew`. */
+  /** Everyone who's on this map. */
   crew: Crew[];
-  /** The stop they said they're at, or -1. */
+  /** The stop the leading player said they're at. */
   here: number;
+  /** The furthest stop on this map they've come to. */
+  gone: number;
   picked: number;
+  /** Where the next gym is. */
+  next: number;
+  off: Hidden;
 }
 interface Parts {
   /** Changes with the attempt and the player, so each has a trip of its own. */
@@ -33,6 +41,7 @@ interface Parts {
   live: HTMLCanvasElement;
   /** The part of the page that's left for the map. */
   free: HTMLElement;
+  /** One for each stop, then one for each other place with a name. */
   buttons: () => readonly (HTMLElement | null)[];
   onPick: (stop: number) => void;
 }
@@ -44,8 +53,8 @@ const settle: Ease = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 const SLOP = 6;
 const NEAR = 34;
 const SHARPEST = 2;
-/** How long the map rests before it's drawn at its sharpest, in milliseconds. */
-const SETTLED = 160;
+/** The landmarks rise one after another, starting by the player. */
+const RISING = 1.7;
 /** How far the canvas goes on below the free part when a list lies over it. */
 const UNDER = 60;
 
@@ -58,9 +67,11 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let scene = first;
   let ink = inksOf(root);
-  let view: View = { cam: { x: 0, y: 0, scale: 80, tilt: 0.95 }, width: 1, height: 1, left: 0, top: 0, wide: 1, tall: 1 };
+  let view: View = { cam: { x: 0, y: 0, scale: 80, tilt: TILT, turn: 0 }, width: 1, height: 1, left: 0, top: 0, wide: 1, tall: 1 };
   let full = landing !== null;
   let time = 0;
+  /** Seconds since this map appeared. */
+  let born = 0;
   let stale = true;
   let seen = true;
   let frame = 0;
@@ -70,20 +81,26 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
   let slide: { x: number; y: number } | null = null;
   let controls: Area[] = [];
   let sizes: { width: number; height: number }[] = [];
+  /** Nothing should move by itself. */
+  const calmly = () => calm.matches || scene.off.has('motion');
+  const leader = () => scene.crew.find((c) => c.lead);
+  /** Where to look when nothing else was asked for. */
+  const center = () => leader()?.stop ?? (scene.gone >= 0 ? scene.gone : Math.max(0, scene.picked));
 
   // Players on their way
   const crafts = new Map<string, { at: number; from: number; to: number; t: number; time: number; squash: number }>();
   const goal = (stop: number) => scene.atlas.trip.stops[stop] ?? 0;
+  const keyOf = (id: string) => `${of} ${id} ${scene.atlas.name}`;
   const holding = () => landing !== null;
   const crewChanged = () => {
     for (const { id, stop } of scene.crew) {
       const to = goal(stop);
       const now = crafts.get(id);
       if (!now) {
-        const start = calm.matches ? to : landing ? 0 : Math.min(scene.atlas.trip.length, before.get(`${of} ${id}`) ?? to);
+        const start = calmly() ? to : landing ? 0 : Math.min(scene.atlas.trip.length, before.get(keyOf(id)) ?? to);
         crafts.set(id, { at: start, from: start, to, t: start === to ? 1 : 0, time: sailTime(to - start), squash: 0 });
-      } else if (now.to !== to) Object.assign(now, { from: now.at, to, t: calm.matches ? 1 : 0, time: sailTime(to - now.at), at: calm.matches ? to : now.at });
-      before.set(`${of} ${id}`, to);
+      } else if (now.to !== to) Object.assign(now, { from: now.at, to, t: calmly() ? 1 : 0, time: sailTime(to - now.at), at: calmly() ? to : now.at });
+      before.set(keyOf(id), to);
     }
     for (const id of crafts.keys()) if (!scene.crew.some((c) => c.id === id)) crafts.delete(id);
   };
@@ -95,7 +112,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
   };
   const fly = (to: Camera, ms: number, ease: Ease = inOut): Promise<void> => {
     stopGlide();
-    if (calm.matches) {
+    if (calmly()) {
       view.cam = to;
       stale = true;
       wake();
@@ -107,13 +124,13 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     });
   };
   const edge = () => scene.atlas.edge;
-  const whereNow = (): Camera => overview(edge(), view.width, view.height, scene.atlas.stops[Math.max(0, scene.crew[0]?.stop ?? 0)]?.at ?? [0, 0]);
+  const whereNow = (): Camera => overview(edge(), view.width, view.height, scene.atlas.stops[center()]?.at ?? [0, 0]);
+  const everything = (): Camera => clampTo(edge(), view.width, view.height, { x: NaN, y: NaN, scale: 0, tilt: TILT, turn: 0 });
   const toStop = (index: number): Camera | null => {
     const stop = scene.atlas.stops[index];
     if (!stop) return null;
     const usual = overview(edge(), view.width, view.height, stop.at);
-    const [x, y] = [(stop.at[0] + stop.mark.at[0]) / 2, (stop.at[1] + stop.mark.at[1]) / 2];
-    return clampTo(edge(), view.width, view.height, { ...usual, x, y, scale: Math.max(view.cam.scale, usual.scale * 1.2) });
+    return clampTo(edge(), view.width, view.height, { ...usual, x: stop.at[0], y: stop.at[1], turn: view.cam.turn, scale: Math.max(view.cam.scale, usual.scale) });
   };
 
   const size = () => {
@@ -143,14 +160,24 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     stale = true;
   };
 
+  /** What a name belongs to in the list of things to show. */
+  const LAYER = { gym: 'towns', town: 'towns', place: 'places', route: 'routes' } as const;
+  const RANK = { gym: 40, town: 30, place: 20, route: 10 };
   const tags = () => {
     const at = project(view.cam, view.width, view.height);
-    const crew = new Set(scene.crew.map((c) => c.stop));
-    const all = scene.atlas.stops.map((stop, i): Tag => {
-      const [x, y] = at(stop.at[0], 0, stop.at[1]);
-      return { x, y, ...(sizes[i] ?? { width: 0, height: 0 }), rank: i === scene.picked ? 100 : i === scene.here ? 90 : crew.has(i) ? 80 : stop.main ? 10 : 0 };
+    const crew = new Set(scene.off.has('player') ? [] : scene.crew.map((c) => c.stop));
+    const all = [...scene.atlas.stops, ...scene.atlas.sights].map((place: Sight, i): Tag => {
+      const [x, y] = at(place.at[0], 0, place.at[1]);
+      const rank = i === scene.picked ? 100 : i === scene.here ? 90 : crew.has(i) ? 80 : RANK[place.kind];
+      return { x, y, ...(sizes[i] ?? { width: 0, height: 0 }), rank, apart: place.main || rank > 70 ? 14 : 9 };
     });
-    const sides = placeLabels(all, view.width, view.height, innerWidth < 900 ? 8 : 16, controls);
+    const named = all.map((tag, i) => (tag.rank < 70 && scene.off.has(LAYER[(scene.atlas.stops[i] ?? scene.atlas.sights[i - scene.atlas.stops.length]!).kind]) ? { ...tag, x: NaN } : tag));
+    // The players float over their stops, and no name goes over them.
+    const saucers = [...crew].flatMap((stop): Area[] => {
+      const spot = all[stop];
+      return spot ? [{ left: spot.x - 22, top: spot.y - 38, right: spot.x + 22, bottom: spot.y - 14 }] : [];
+    });
+    const sides = placeLabels(named, view.width, view.height, innerWidth < 900 ? 16 : 44, [...controls, ...saucers]);
     buttons().forEach((button, i) => {
       const spot = all[i];
       if (!button || !spot) return;
@@ -160,18 +187,18 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       button.dataset.side = sides[i] ?? 'none';
     });
   };
-  /** While the map moves it's drawn in a quicker way, then properly once it rests. */
-  let rough = landing !== null;
-  let sharpening = 0;
-  const sharpen = () => {
-    if (!rough || holding()) return;
-    rough = false;
-    stale = true;
-    if (seen) draw();
+  /** How far a landmark has come up out of the ground. It goes a little past and settles back. */
+  const risen = (at: Spot): number => {
+    if (born > RISING + 1 || calmly()) return 1;
+    const { left, right } = edge();
+    const from = scene.atlas.stops[center()]?.at ?? at;
+    const far = Math.min(1, Math.hypot(at[0] - from[0], at[1] - from[1]) / (right - left));
+    const t = Math.min(1, Math.max(0, (born - far * (RISING - 0.6)) / 0.6));
+    return t === 0 ? 0 : settle(t);
   };
   const draw = () => {
     if (stale && groundPen) {
-      drawGround(groundPen, scene.atlas, view, ink, scene.picked, rough);
+      drawGround(groundPen, scene.atlas, view, ink, scene.off);
       // It fades out where the list lies over it.
       const under = view.tall - view.top - view.height;
       if (!full && under > 0) fadeOut(groundPen, view, ink, under);
@@ -188,9 +215,21 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       const aside = n === 0 ? 0 : n % 2 ? (n + 1) / 2 : -n / 2;
       return { at: along(scene.atlas.trip, craft.at), tag, aside, speed: craft.t < 1 ? Math.sin(Math.PI * craft.t) : 0, squash: craft.squash };
     });
-    const mine = crafts.get(scene.crew[0]?.id ?? '');
+    const first = leader();
+    const mine = first && crafts.get(first.id);
+    const still = calmly();
     drawLive(livePen, scene.atlas, view, ink, {
-      trip: scene.atlas.trip, gone: scene.here >= 0 || mine?.t !== 1 ? (mine?.at ?? null) : null, here: mine && mine.t < 1 ? -1 : scene.here, picked: scene.picked, crafts: shown, time: calm.matches ? null : time,
+      trip: scene.atlas.trip,
+      gone: mine && (scene.here >= 0 || mine.t !== 1) ? mine.at : scene.gone >= 0 ? goal(scene.gone) : null,
+      here: mine && mine.t < 1 ? -1 : scene.here,
+      picked: scene.picked,
+      next: scene.next,
+      door: center(),
+      lead: mine ? along(scene.atlas.trip, mine.at) : null,
+      crafts: shown,
+      time: still ? null : time,
+      growth: { time: still ? 1 : time, risen, most: still ? Infinity : holding() ? 2 : born < 1 ? 8 : moving() ? 1 : innerWidth < 900 ? 3 : 6, clear: 1 },
+      off: scene.off,
     });
   };
 
@@ -202,7 +241,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       view.cam = mix(from, to, glide.t === 1 ? 1 : ease(glide.t));
       stale = true;
       if (glide.t === 1) stopGlide();
-    } else if (slide) {
+    } else if (slide && seconds > 0) {
       const middle: Point = [view.width / 2, view.height / 2];
       const next = clampTo(edge(), view.width, view.height, dragged(view.cam, view.width, view.height, middle, [middle[0] + slide.x * seconds, middle[1] + slide.y * seconds]));
       const slower = Math.exp(-4.2 * seconds);
@@ -210,8 +249,9 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       view.cam = next;
       stale = true;
     }
-    // Players set off once the whole map is in view.
+    // The landmarks rise and the players set off once the whole map is in view.
     if (!holding()) {
+      born += seconds;
       for (const craft of crafts.values()) {
         craft.squash = Math.max(0, craft.squash - seconds / 0.42);
         if (craft.t === 1) continue;
@@ -228,31 +268,22 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     step(last ? Math.min(0.25, Math.max(0, (now - last) / 1000)) : 0);
     last = now;
     if (moving() && seen) frame = requestAnimationFrame(run);
-    else {
-      if (rough) sharpening = window.setTimeout(sharpen, SETTLED);
-      idle();
-    }
+    else idle();
   };
-  const bob = (seconds: number) => {
-    step(seconds);
-    if (!rough) readyOne(scene.atlas, view.cam, ground.width / view.wide, ink);
-  };
-  /** While nothing moves, the players only bob, at the pace of everything else that does. */
+  /** While nobody touches it, everything on it moves at the pace of the app's other pictures. */
   const idle = () => {
     last = 0;
-    if (!rest && seen && !calm.matches) rest = onTick(bob, true);
+    if (!rest && seen && !calmly()) rest = onTick(step, true);
   };
-  const wake = (quick = true) => {
+  const wake = () => {
     if (!seen) return;
-    clearTimeout(sharpening);
-    rough = quick && !calm.matches;
-    if (calm.matches) {
+    rest?.();
+    rest = null;
+    if (calmly() && !glide) {
       for (const craft of crafts.values()) Object.assign(craft, { at: craft.to, t: 1, squash: 0 });
       draw();
       return;
     }
-    rest?.();
-    rest = null;
     if (!frame) frame = requestAnimationFrame(run);
   };
 
@@ -295,12 +326,15 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1];
     if (other) {
       const [was, now] = [Math.hypot(finger.x - other.x, finger.y - other.y), Math.hypot(x - other.x, y - other.y)];
+      const twist = Math.atan2(y - other.y, x - other.x) - Math.atan2(finger.y - other.y, finger.x - other.x);
       const [from, to]: [Point, Point] = [[(finger.x + other.x) / 2, (finger.y + other.y) / 2], [(x + other.x) / 2, (y + other.y) / 2]];
       const shifted = dragged(view.cam, width, height, from, to);
-      view.cam = clampTo(edge(), width, height, was > 12 ? zoomedAt(edge(), shifted, width, height, now / was, to) : shifted);
+      const zoomed = was > 12 && now > 12 ? zoomedAt(edge(), shifted, width, height, now / was, to) : shifted;
+      // The ground turns with the fingers, whichever way round the angle is counted.
+      view.cam = clampTo(edge(), width, height, was > 12 && now > 12 ? turnedAt(zoomed, width, height, Math.atan2(Math.sin(twist), Math.cos(twist)), to) : zoomed);
     } else {
       view.cam = clampTo(edge(), width, height, dragged(view.cam, width, height, [finger.x, finger.y], [x, y]));
-      trail = [...trail.filter((p) => event.timeStamp - p.at < 90), { x, y, at: event.timeStamp }];
+      trail = [...trail.filter((p) => event.timeStamp - p.at < 140), { x, y, at: event.timeStamp }];
     }
     Object.assign(finger, { x, y });
     stale = true;
@@ -315,7 +349,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     root.classList.remove('map-held');
     const [a, b] = [trail[0], trail.at(-1)];
     // Let go while still moving, it carries on by itself.
-    if (moved && a && b && b.at > a.at && event.timeStamp - b.at < 60 && !calm.matches) {
+    if (moved && a && b && b.at > a.at && event.timeStamp - b.at < 100 && !calmly()) {
       const pace = 1000 / Math.max(16, b.at - a.at);
       const [x, y] = [(b.x - a.x) * pace, (b.y - a.y) * pace];
       const k = Math.min(1, 2600 / Math.max(1, Math.hypot(x, y)));
@@ -403,32 +437,50 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
   measure();
   crewChanged();
   view.cam = whereNow();
-  const start = scene.atlas.stops[Math.max(0, scene.crew[0]?.stop ?? 0)];
+  const start = scene.atlas.stops[center()];
   const inFree = (at: Landing): Landing => ({ ...at, x: at.x - view.left, y: at.y - view.top });
   if (landing && start) view.cam = landedAt(start, view.width, view.height, inFree(landing));
   draw();
-  wake(rough);
+  wake();
 
   return {
     set(next: Scene) {
       const was = scene;
       scene = next;
-      if (next.atlas !== was.atlas) crafts.clear();
+      const another = next.atlas !== was.atlas;
+      if (another) crafts.clear();
       crewChanged();
       measure();
+      if (another) {
+        stopGlide();
+        born = 0;
+        view.cam = whereNow();
+        wake();
+        return;
+      }
       // Somewhere else on the map now, so look there.
       if (next.here !== was.here && next.here >= 0 && !holding()) {
         const to = toStop(next.here);
         if (to) void fly(to, 900);
       }
-      wake(moving());
+      wake();
     },
     goTo(stop: number) {
       const to = toStop(stop);
       if (to && !holding()) void fly(to, 900);
     },
     home() {
-      if (!holding()) void fly(whereNow(), 900);
+      const { turn } = view.cam;
+      if (!holding()) void fly(clampTo(edge(), view.width, view.height, { ...whereNow(), turn }), 900);
+    },
+    /** All of it, with north at the top. */
+    whole() {
+      if (!holding()) void fly(everything(), 900);
+    },
+    turn(by: number) {
+      if (holding()) return;
+      const from = glide?.to ?? view.cam;
+      void fly(clampTo(edge(), view.width, view.height, turnedAt(from, view.width, view.height, by, [view.width / 2, view.height / 2])), 520, settle);
     },
     zoom(k: number) {
       if (holding()) return;
@@ -449,7 +501,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     async leave(to: Landing): Promise<HTMLCanvasElement> {
       full = true;
       size();
-      const stop = scene.atlas.stops[Math.max(0, scene.crew[0]?.stop ?? 0)];
+      const stop = scene.atlas.stops[center()];
       if (stop) await fly(landedAt(stop, view.width, view.height, inFree(to)), 1000, inOut);
       const picture = document.createElement('canvas');
       [picture.width, picture.height] = [ground.width, ground.height];
@@ -464,7 +516,6 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       gone = true;
       stopGlide();
       cancelAnimationFrame(frame);
-      clearTimeout(sharpening);
       rest?.();
       rest = null;
       seen = false;

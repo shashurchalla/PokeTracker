@@ -10,6 +10,8 @@ import { useWhenBack } from '../data/useWhenBack';
 import { loadGameOf } from '../game/games';
 import type { Game } from '../game/games';
 import { giveUp } from '../map/dive';
+import { loadMaps } from '../map/world';
+import type { Sheet } from '../map/world';
 import { beatenIn, nextGym } from '../game/progress';
 import type { Gym } from '../game/progress';
 
@@ -21,12 +23,15 @@ interface RunData {
   /** Everyone's, oldest first. */
   attempts: AttemptDetails[];
   game: Game;
+  maps: Sheet[];
 }
 
 interface RunValue {
   run: Run;
   rules: RunRule[];
   game: Game;
+  /** Its regions. None for a custom game, which gets an island. */
+  maps: Sheet[];
   /** Oldest first, with only what belongs to the player being looked at. */
   attempts: AttemptDetails[];
   /** The attempt being played, for the player being looked at. */
@@ -109,20 +114,25 @@ function takePrepared(id: string): Promise<RunData> | null {
   return ready;
 }
 
+/** A map that won't load doesn't keep the run closed. */
+const mapsOf = (run: Run): Promise<Sheet[]> => (run.game_data === null ? loadMaps(run.game_id).catch(() => []) : Promise.resolve([]));
+
 async function loadRun(source: Source, before: RunData | null): Promise<RunData> {
   if ('token' in source) {
     const shared = await store.viewShared(source.token);
     if (!shared) throw new Error(NO_LINK);
-    return { ...shared, game: before?.game ?? (await loadGameOf(shared.details.run)) };
+    const [game, maps] = await Promise.all([before?.game ?? loadGameOf(shared.details.run), before?.maps ?? mapsOf(shared.details.run)]);
+    return { ...shared, game, maps };
   }
   const details = await store.getRun(source.run);
   // Attempts that were over already can't have changed, unless someone left.
   const same = before !== null && before.details.players.map((p) => p.id).join() === details.players.map((p) => p.id).join();
-  const [game, attempts] = await Promise.all([
+  const [game, maps, attempts] = await Promise.all([
     before?.game ?? loadGameOf(details.run),
+    before?.maps ?? mapsOf(details.run),
     Promise.all(details.attempts.map((a) => (same && before.attempts.find((b) => b.attempt.id === a.id && b.attempt.ended_at !== null)) || store.getAttempt(a.id))),
   ]);
-  return { details, attempts, game };
+  return { details, attempts, game, maps };
 }
 
 interface FrameProps {
@@ -218,6 +228,7 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
     return {
       run, rules, players, me, viewing, attempts, open, beaten, home, trackerOf, act,
       game: data.game,
+      maps: data.maps,
       everyone: data.attempts,
       everyoneOpen: openOf(data.attempts),
       canEdit: viewing.id === me,

@@ -1,0 +1,68 @@
+import type { Drawn } from '../world';
+
+export default {
+  name: "Sevii Islands", start: "one", wide: 13.35, tall: 9.81, compass: "11.01,7.46",
+  land: [
+    "1.01,3.05 1.11,2.84 1.37,2.79 1.48,2.42 1.37,2.06 1.27,1.69 1.43,1.37 1.79,1.27 2.06,1.53 1.95,1.9 1.77,2.16 1.79,2.69 1.69,3.1 1.58,3.63 1.27,3.84 1.06,3.53",
+    "3.05,3.42 3.1,2.84 3.31,2.58 3.58,2.79 3.63,3.26 3.47,3.58 3.21,3.63",
+    "4.21,4 4.58,3.84 4.94,3.95 5.52,3.95 5.89,3.84 6.31,4.05 6.36,4.42 5.99,4.63 5.57,4.42 4.84,4.31 4.37,4.31",
+    "7.78,2.11 7.99,1.69 8.41,1.58 8.62,1.85 8.51,2.27 8.2,2.48 7.88,2.42",
+    "11.3,3.42 11.72,3.21 12.19,3.26 12.24,3.47 11.87,3.58 11.45,3.63",
+    "11.24,3.84 11.61,3.68 12.03,3.63 12.19,4 12.35,4.37 12.24,4.84 11.98,4.89 11.82,4.47 11.35,4.21",
+    "3.89,6.86 4.1,6.65 4.42,6.81 4.58,7.28 4.47,7.8 4.73,7.96 4.89,8.43 5.42,8.49 5.47,8.75 4.68,8.8 3.79,8.75 3.63,8.54 4.26,8.33 4.05,7.86 3.84,7.44",
+    "6.83,5.28 7.15,5.18 7.36,5.44 7.25,5.97 6.94,6.02 6.78,5.65",
+    "6.68,6.39 7.04,6.23 7.62,6.33 8.04,6.44 8.15,6.96 8.2,7.49 7.94,7.91 7.46,7.96 7.2,7.65 7.41,7.33 7.36,6.86 6.94,6.7",
+  ],
+  lakes: [
+  ],
+  isles: [
+  ],
+  rivers: [
+  ],
+  hills: [[1.64, 1.58, .42, .32], [8.15, 2, .37, .26], [4.58, 8.28, .42, .26], [7.59, 7.65, .42, .24]],
+  marks: [
+    ["volcano", 1.74, 1.48, .51], ["forest", 4.42, 4.16, .33], ["peak", 8.3, 1.79, .36], ["tower", 4.16, 6.86, .39], ["forest", 7.52, 6.54, .3], ["town", 1.22, 3.31, .27], ["town", 6.15, 4.26, .27], ["cave", 7.78, 7.65, .3], ["town", 11.56, 4, .27],
+  ],
+  places: [
+    ["one", "One Island", "t", 1.37, 3.16],
+    ["kindle", "Kindle Road", "p", 1.61, 2.42],
+    ["ember", "Mt. Ember", "p", 1.64, 1.79],
+    ["treasure", "Treasure Beach", "p", 1.32, 3.63],
+    ["two", "Two Island", "t", 3.34, 3.31],
+    ["brink", "Cape Brink", "p", 3.37, 2.84],
+    ["three", "Three Island", "t", 5.78, 4.21],
+    ["bond", "Bond Bridge", "p", 5.1, 4.1],
+    ["berry", "Berry Forest", "p", 4.52, 4.05],
+    ["four", "Four Island", "t", 8.09, 2.21],
+    ["icefall", "Icefall Cave", "p", 8.36, 1.9],
+    ["five", "Five Island", "t", 11.72, 3.89],
+    ["meadow", "Five Isle Meadow", "p", 12.03, 4.1],
+    ["pillar", "Memorial Pillar", "p", 12.14, 4.63],
+    ["gorgeous", "Resort Gorgeous", "p", 11.61, 3.45],
+    ["lost", "Lost Cave", "p", 12.14, 3.39],
+    ["seven", "Seven Island", "t", 4.21, 7.54],
+    ["ttower", "Trainer Tower", "p", 4.16, 7.07],
+    ["canyon", "Sevault Canyon", "p", 4.42, 8.12],
+    ["tanoby", "Tanoby Ruins", "p", 5, 8.64],
+    ["six", "Six Island", "t", 7.62, 7.12],
+    ["waterp", "Water Path", "p", 7.94, 6.81],
+    ["greenp", "Green Path", "p", 7.25, 6.47],
+    ["outcast", "Outcast Island", "p", 7.04, 5.6],
+    ["ruinv", "Ruin Valley", "p", 7.62, 7.7],
+  ],
+  more: [
+  ],
+  roads: [
+    [false, "treasure one kindle ember"],
+    [false, "two brink"],
+    [false, "three bond berry"],
+    [false, "four icefall"],
+    [false, "five meadow pillar"],
+    [true, "five >11.45,3.68 gorgeous lost"],
+    [false, "ttower seven canyon tanoby"],
+    [false, "six waterp greenp"],
+    [true, "greenp outcast"],
+    [false, "six ruinv"],
+    [true, "one >2.34,4.05 two >3.92,4.71 three >7.07,4.84 four >9.83,4.31 five >12.45,5.36 >9.56,6.28 >6.15,5.89 >3.39,6.54 seven >6.28,9.3 >8.78,8.78 six"],
+  ],
+} satisfies Drawn;

@@ -145,11 +145,16 @@ export type Player = Pick<Profile, 'id' | 'display_name' | 'avatar' | 'avatar_co
 
 export type Theme = 'space' | 'light' | 'dark';
 export type SortBy = 'recent' | 'name' | 'own';
+/** What can be hidden on the map. */
+export const MAP_LAYERS = ['towns', 'places', 'routes', 'gyms', 'stops', 'landmarks', 'terrain', 'travelled', 'player', 'radar', 'motion'] as const;
+export type MapLayer = (typeof MAP_LAYERS)[number];
 
 /** How this device shows the app. */
 export interface Preferences {
   theme: Theme;
   sort: SortBy;
+  /** What's hidden on the map. */
+  mapOff: MapLayer[];
 }
 
 export const LIMITS = {

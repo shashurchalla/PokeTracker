@@ -5,13 +5,14 @@ import type { Backup } from './backup';
 import { checkColor, checkFinished, checkGameData, checkLevel, checkLiving, checkPicture, checkRule, checkRules, checkRunStyle, checkYesNo, cleanText, fromBase64, invalid, matching, optionalText, refuse, toBase64 } from './checks';
 import { newId } from './ids';
 import { FIRST_COLOR, PLAYER_ID } from './player';
-import { LIMITS, PATTERNS, secondCatch, StoreError } from './records';
+import { LIMITS, MAP_LAYERS, PATTERNS, secondCatch, StoreError } from './records';
 import type {
   Attempt,
   Badge,
   CustomGame,
   Death,
   Encounter,
+  MapLayer,
   Position,
   Preferences,
   Profile,
@@ -45,7 +46,7 @@ interface Tables {
   positions: Position;
   thumbnails: SavedThumbnail;
   /** `moved` is set once the runs made here before there were accounts are in one, or the player said not to ask again. */
-  preferences: { id: 'device'; theme: string; sort: Preferences['sort']; moved?: 'yes' | 'no' };
+  preferences: { id: 'device'; theme: string; sort: Preferences['sort']; mapOff?: MapLayer[]; moved?: 'yes' | 'no' };
   /** What the server last said, so it can be read without a connection. */
   copies: { id: string; value: unknown };
 }
@@ -69,6 +70,8 @@ const KEYS: Record<TableName, { key: string | string[]; index?: string }> = {
 /** How each mode is written down. Before there were three, `dark` was the only other one and is now Space Age, so the new Dark has its own word. */
 const SAVED_THEMES: Record<Theme, string> = { space: 'space', light: 'light', dark: 'violet' };
 const themeFrom = (saved: unknown): Theme => (saved === SAVED_THEMES.dark ? 'dark' : saved === SAVED_THEMES.light ? 'light' : 'space');
+/** Only what the map really has, each once. */
+const layersFrom = (saved: unknown): MapLayer[] => (Array.isArray(saved) ? MAP_LAYERS.filter((layer) => saved.includes(layer)) : []);
 
 const ALL_TABLES = Object.keys(KEYS) as TableName[];
 const ATTEMPT_TABLES = ['encounters', 'deaths', 'badges', 'positions'] as const;
@@ -320,15 +323,17 @@ export function createLocalStore(): Store {
     getPreferences: () =>
       read(async (t) => {
         const saved = await t.get('preferences', 'device');
-        return { theme: themeFrom(saved?.theme), sort: saved?.sort ?? 'recent' };
+        return { theme: themeFrom(saved?.theme), sort: saved?.sort ?? 'recent', mapOff: layersFrom(saved?.mapOff) };
       }),
 
     updatePreferences: (changes) =>
       write(async (t) => {
         if (changes.theme !== undefined && !(typeof changes.theme === 'string' && Object.hasOwn(SAVED_THEMES, changes.theme))) throw invalid('Pick Space Age, Light or Dark.');
         if (changes.sort !== undefined && !['recent', 'name', 'own'].includes(changes.sort)) throw invalid("That order isn't one of the choices.");
+        const { mapOff } = changes;
+        if (mapOff !== undefined && !(Array.isArray(mapOff) && mapOff.every((l) => MAP_LAYERS.includes(l)))) throw invalid("That isn't a part of the map.");
         const saved = await t.get('preferences', 'device');
-        await t.put('preferences', { sort: 'recent', ...saved, ...changes, theme: SAVED_THEMES[changes.theme ?? themeFrom(saved?.theme)], id: 'device' });
+        await t.put('preferences', { sort: 'recent', ...saved, ...changes, mapOff: layersFrom(mapOff ?? saved?.mapOff), theme: SAVED_THEMES[changes.theme ?? themeFrom(saved?.theme)], id: 'device' });
       }),
 
     listRuns: () =>

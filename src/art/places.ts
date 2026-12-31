@@ -5,21 +5,21 @@ export type Line = [number, number, number, number, number, number, 0 | 1];
 type Mark = 0 | 1;
 const TURN = Math.PI * 2;
 
-function ring(out: Line[], r: number, y: number, n: number, cx = 0, cz = 0, mark: Mark = 0) {
+export function ring(out: Line[], r: number, y: number, n: number, cx = 0, cz = 0, mark: Mark = 0) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TURN;
     const b = ((i + 1) / n) * TURN;
     out.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, cx + Math.cos(b) * r, y, cz + Math.sin(b) * r, mark]);
   }
 }
-function cone(out: Line[], cx: number, cz: number, r: number, h: number, n: number, tiers: number, from = 0) {
+export function cone(out: Line[], cx: number, cz: number, r: number, h: number, n: number, tiers: number, from = 0) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TURN;
     out.push([cx + Math.cos(a) * r, from, cz + Math.sin(a) * r, cx, from + h, cz, 0]);
   }
   for (let k = 0; k < tiers; k++) ring(out, r * (1 - k / tiers), from + (h * k) / tiers, n, cx, cz);
 }
-function box(out: Line[], cx: number, cz: number, w: number, d: number, y: number, h: number) {
+export function box(out: Line[], cx: number, cz: number, w: number, d: number, y: number, h: number) {
   const corners = [[-w, -d], [w, -d], [w, d], [-w, d]] as const;
   corners.forEach(([x, z], i) => {
     const [u, v] = corners[(i + 1) % 4]!;
@@ -27,7 +27,7 @@ function box(out: Line[], cx: number, cz: number, w: number, d: number, y: numbe
   });
 }
 /** Rings of the given sizes and heights, joined up. */
-function turned(out: Line[], levels: readonly (readonly [number, number])[], n: number, cx = 0, cz = 0) {
+export function turned(out: Line[], levels: readonly (readonly [number, number])[], n: number, cx = 0, cz = 0) {
   levels.forEach(([r, y], k) => {
     ring(out, r, y, n, cx, cz);
     const below = levels[k - 1];
@@ -38,7 +38,7 @@ function turned(out: Line[], levels: readonly (readonly [number, number])[], n: 
     }
   });
 }
-function curve(out: Line[], steps: number, at: (part: number) => [number, number, number]) {
+export function curve(out: Line[], steps: number, at: (part: number) => [number, number, number]) {
   for (let i = 0; i < steps; i++) out.push([...at(i / steps), ...at((i + 1) / steps), 1]);
 }
 
