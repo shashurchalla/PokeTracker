@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FocusEvent, MouseEvent, PointerEvent } from 'react';
 import type { Place } from '../art/places';
 import { Button, ButtonLink } from '../components/Button';
@@ -29,7 +29,9 @@ import { landmarkOf } from '../game/landmarks';
 import { badgeGyms, countBadges, plural, routeDone, stopName } from '../game/progress';
 import { nextOnShelf } from '../game/shelf';
 import type { Way } from '../game/shelf';
+import { diveIn, emerge } from '../map/dive';
 import { Link, navigate } from '../router';
+import { prepareRun } from '../tracker/RunContext';
 import './HomePage.css';
 
 const STYLES: { value: PlayStyle | 'all'; label: string }[] = [
@@ -68,7 +70,7 @@ async function loadHome() {
       return {
         ...summary,
         place: over ? 'Champion' : at ? stopName(game, at) : 'Just started',
-        landmark: landmarkOf(at ? (game.stops.find((stop) => stop.id === at) ?? game.stops[0]) : undefined, over),
+        landmark: landmarkOf(at ? (game.stops.find((stop) => stop.id === at) ?? game.stops[0]) : undefined, over, regionOfRun(summary.run)),
         badgeCount: `${countBadges(game, beaten)} of ${plural(badgeGyms(game).length, 'badge')}`,
         done: routeDone(game, at, beaten, over),
       };
@@ -149,8 +151,13 @@ export function HomePage() {
   /** The bay the mouse or the keyboard is on. Without one, the selector is at the run that's picked. */
   const [pointed, setPointed] = useState<string | null>(null);
   const wide = useMedia('(min-width: 900px)');
-  const open = useCallback((id: string) => navigate(runAddress(id)), []);
+  const open = useCallback((id: string) => void diveIn(id, () => navigate(runAddress(id)), () => prepareRun(id)), []);
   const slotted = useSlot(data ? data.cards.map((c) => c.run.id) : null, open);
+  // Coming back out of a run, once there's a handheld to come out of.
+  const ready = home.status === 'failed' || slotted.loaded !== null || data?.cards.length === 0;
+  useLayoutEffect(() => {
+    if (ready) void emerge();
+  }, [ready]);
   const byId = (id: string | null) => data?.cards.find((c) => c.run.id === id);
   const pick = (card: Card | undefined, thenOpen: boolean) => {
     if (!card) return;

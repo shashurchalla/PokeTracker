@@ -15,7 +15,7 @@
 }
 
 /* On cream. */
-.card, .sheet, .bottom-bar, .tracker-bar, .toast, .null-note > div, .picked, .match, .stop, .mon-card, .team-row, .gym-row, .rule-tile, .rule-switch, .totals div,
+.card, .sheet, .bottom-bar, .tracker-bar, .toast, .null-note > div, .picked, .map-picked, .route, .match, .stop, .mon-card, .team-row, .gym-row, .rule-tile, .rule-switch, .totals div,
 .side > li, .player-cards li, .linked-row, .looking, .game-row, .home-rack, .everyone li, .breaks li, .split-detail, .together-people li, .together-invites li, .together-switch,
 .stops li, .style-card, .menu-choice span, .tracker-pill, .warning, .game-pick .game-row, .button-quiet, .entry-fact, .entry-step, .tag, .player-tag {
   --bg: var(--well);

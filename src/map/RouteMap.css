@@ -1,0 +1,79 @@
+/* The map lies behind everything else on its page. Only the free part of it can be seen. */
+.map-free { position: relative; z-index: 1; flex: none; height: clamp(260px, 38vh, 380px); margin: 0 calc(-1 * var(--side)); pointer-events: none; }
+.map-free > * { pointer-events: auto; }
+.map-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.route-map { position: absolute; z-index: 0; inset: 0; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+.route-map canvas { position: absolute; top: 0; left: 0; }
+.route-map canvas, .map-stop:not(.map-away) { pointer-events: auto; }
+.route-map canvas { cursor: grab; }
+.map-held canvas, .map-held .map-stop { cursor: grabbing; }
+
+.map-stop { position: absolute; top: -22px; left: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--tube-text); cursor: pointer; }
+.map-away { opacity: 0; pointer-events: none; }
+.map-stop:focus-visible { outline: none; z-index: 2; }
+.map-stop:focus-visible::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; outline: 4px solid var(--amber); }
+.map-tag { position: absolute; display: grid; width: max-content; justify-items: start; padding: 2px 9px 4px; border: 1.5px solid var(--glow-dim); border-radius: 7px; background: var(--tube); font-size: 15px; line-height: 1.2; white-space: nowrap; text-align: left; }
+.map-tag strong { max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.map-what { display: none; align-items: center; gap: 5px; max-width: 190px; font-size: 14px; }
+.map-what > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.map-what svg { flex: none; width: 15px; height: 15px; }
+.map-stop[data-side='none'] .map-tag { visibility: hidden; }
+.map-stop[data-side='right'] .map-tag { left: 36px; top: 50%; translate: 0 -50%; }
+.map-stop[data-side='left'] .map-tag { right: 36px; top: 50%; translate: 0 -50%; }
+.map-stop[data-side='below'] .map-tag { left: 50%; top: 36px; translate: -50% 0; }
+.map-stop[data-side='above'] .map-tag { left: 50%; bottom: 36px; translate: -50% 0; }
+.map-stop[aria-current] .map-tag { border: 3px solid var(--ink); background: var(--alive); color: var(--ink); }
+.map-stop.map-here .map-tag { border: 3px solid var(--ink); background: var(--amber); color: var(--ink); }
+.map-stop[aria-current] { z-index: 1; }
+
+@media (min-width: 900px) {
+  .map-free { height: clamp(320px, 48vh, 520px); }
+  .map-what { display: flex; }
+}
+@media (min-width: 1200px) {
+  .map-free { flex: 1; height: auto; min-height: 260px; margin: 0; }
+  .map-zoom { right: 0; bottom: 24px; }
+}
+
+/* A page with a map */
+.tracker-mapped { background: var(--run); }
+.tracker-mapped .tracker-main, .tracker-mapped .tracker-aside > * { animation: none; }
+.tracker-mapped .tracker-top { position: relative; z-index: 1; pointer-events: none; }
+.tracker-mapped .tracker-top :is(a, button, .tracker-pill, nav) { pointer-events: auto; }
+.tracker-mapped .tracker-title { text-shadow: 0 0 5px var(--run), 0 0 5px var(--run), 0 0 10px var(--run); }
+.tracker-mapped .tracker-title p { color: var(--tube-text); }
+.tracker-mapped .tracker-main > :not(.route-map) { position: relative; z-index: 1; }
+@media (min-width: 1200px) {
+  .tracker-mapped .tracker-body { min-height: 0; height: 100vh; height: 100dvh; padding-bottom: 0; }
+  .tracker-mapped .tracker-main { align-self: stretch; }
+  .tracker-mapped .tracker-aside { z-index: 2; }
+}
+
+/* Going in and out through the glass */
+.dive-cover { position: fixed; z-index: 50; background: var(--tube); pointer-events: none; }
+html[data-dive='glass'] #root { overflow: clip; }
+html[data-dive='in'] :is(.tracker-nav, .tracker-top, .tracker-aside, .tracker-main > :not(.route-map)) { opacity: 0; }
+@keyframes from-top { from { translate: 0 -130px; } 72% { translate: 0 5px; } }
+@keyframes from-left { from { translate: -240px 0; } 72% { translate: 4px 0; } }
+@keyframes from-right { from { translate: 400px 0; } 72% { translate: -5px 0; } }
+@keyframes from-below { from { translate: 0 60vh; } 72% { translate: 0 -6px; } }
+@keyframes to-top { to { translate: 0 -160px; } }
+@keyframes to-left { to { translate: -260px 0; } }
+@keyframes to-right { to { translate: 420px 0; } }
+@keyframes to-below { to { translate: 0 100vh; } }
+html[data-dive='show'] .tracker-top { animation: from-top 560ms cubic-bezier(.2, .8, .3, 1) backwards; }
+html[data-dive='show'] :is(.tracker-nav, .tracker-main > :not(.route-map)) { animation: from-below 560ms cubic-bezier(.2, .8, .3, 1) 70ms backwards; }
+html[data-dive='show'] .tracker-main > .map-free { animation: none; }
+html[data-dive='show'] .map-zoom { animation: from-right 560ms cubic-bezier(.2, .8, .3, 1) 140ms backwards; }
+html[data-dive='out'] .tracker-top { animation: to-top 280ms ease-in forwards; }
+html[data-dive='out'] :is(.tracker-nav, .tracker-main > :not(.route-map)) { animation: to-below 420ms ease-in forwards; }
+html[data-dive='out'] .tracker-main > .map-free { animation: none; }
+html[data-dive='out'] .map-zoom { animation: to-right 280ms ease-in forwards; }
+@media (min-width: 900px) {
+  html[data-dive='show'] .tracker-nav { animation-name: from-left; }
+  html[data-dive='out'] .tracker-nav { animation: to-left 280ms ease-in forwards; }
+}
+@media (min-width: 1200px) {
+  html[data-dive='show'] .tracker-aside { animation: from-right 560ms cubic-bezier(.2, .8, .3, 1) 70ms backwards; }
+  html[data-dive='out'] .tracker-aside { animation: to-right 280ms ease-in forwards; }
+}

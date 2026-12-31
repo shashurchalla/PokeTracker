@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { hush } from '../art/clock';
+import { comingFrom } from '../map/dive';
 import { asTransform, copyOf, lasts, path, poseOf, squash, TOUCH, WAIT } from './flight';
 import type { Goal, Pose } from './flight';
 
@@ -63,6 +64,7 @@ export function useSlot(ids: string[] | null, open: (id: string) => void) {
   const missing = ids !== null && (picked === null || !ids.includes(picked));
   useLayoutEffect(() => {
     if (!missing || (ids!.length === 0 && picked === null)) return;
+    lastIn = comingFrom() ?? lastIn;
     put(ids!.find((id) => id === lastIn) ?? ids![0] ?? null);
   }, [missing, ids, picked, put]);
   useEffect(() => clear, [clear]);

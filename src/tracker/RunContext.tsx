@@ -9,6 +9,7 @@ import { messageOf } from '../data/useAction';
 import { useWhenBack } from '../data/useWhenBack';
 import { loadGameOf } from '../game/games';
 import type { Game } from '../game/games';
+import { giveUp } from '../map/dive';
 import { beatenIn, nextGym } from '../game/progress';
 import type { Gym } from '../game/progress';
 
@@ -93,6 +94,21 @@ function only(attempt: AttemptDetails, playerId: string): AttemptDetails {
 const openOf = (attempts: AttemptDetails[]) => attempts.find((d) => d.attempt.ended_at === null) ?? attempts.at(-1)!;
 const NO_LINK = 'no link';
 
+let prepared: { id: string; at: number; loading: Promise<RunData> } | null = null;
+/** Starts loading a run that's about to be opened. */
+export function prepareRun(id: string) {
+  const loading = loadRun({ run: id }, null);
+  // If it fails, opening it tries again and says what's wrong.
+  loading.catch(() => {});
+  prepared = { id, at: Date.now(), loading };
+}
+/** What was loaded ahead, once, and only while it's fresh. */
+function takePrepared(id: string): Promise<RunData> | null {
+  const ready = prepared?.id === id && Date.now() - prepared.at < 5000 ? prepared.loading : null;
+  prepared = null;
+  return ready;
+}
+
 async function loadRun(source: Source, before: RunData | null): Promise<RunData> {
   if ('token' in source) {
     const shared = await store.viewShared(source.token);
@@ -129,12 +145,15 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
   const load = useCallback(async () => {
     const mine = ++turn.current;
     try {
-      const loaded = await loadRun(shared ? { token: id } : { run: id }, latest.current);
+      const ahead = shared || latest.current ? null : takePrepared(id);
+      const loaded = (await ahead?.catch(() => null)) ?? (await loadRun(shared ? { token: id } : { run: id }, latest.current));
       // An answer that was overtaken by a newer one is out of date.
       if (mine !== turn.current) return;
       latest.current = loaded;
       setData(loaded);
       setFailure(null);
+      // A friend may have done something since it was loaded ahead.
+      if (ahead && loaded.details.players.length > 1) again.current();
     } catch (error) {
       if (mine !== turn.current) return;
       if (error instanceof Error && error.message === NO_LINK) setStopped(true);
@@ -165,6 +184,7 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
     [load],
   );
 
+  const again = useRef(() => {});
   // Other players' changes. Several at once are loaded together, after anything being saved here.
   const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
   const refresh = useCallback(() => {
@@ -173,6 +193,7 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
       queue.current = queue.current.then(load);
     }, 150);
   }, [load]);
+  again.current = refresh;
   useEffect(() => () => clearTimeout(soon.current), []);
   const together = (data?.details.players.length ?? 0) > 1;
   useEffect(() => (shared || !data ? undefined : store.watchRun(id, refresh)), [id, shared, refresh, data === null]);
@@ -211,6 +232,10 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
     };
   }, [data, act, playerId, shared, id]);
 
+  const shut = stopped || (value === null && (failure !== null || data !== null));
+  useEffect(() => {
+    if (shut) giveUp();
+  }, [shut]);
   if (!value || stopped) {
     return (
       <main className="page">

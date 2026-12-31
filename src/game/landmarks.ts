@@ -15,10 +15,14 @@ const KINDS: [RegExp, Place][] = [
   [/\b(mt|mount|mountain|peak|pass|hills?|cliffs?|canyon|slope|highlands|weather)\b/i, 'peak'],
 ];
 
+/** Routes that are water from end to end, which their names don't say. */
+const AT_SEA = new Map<string, RegExp>([['Hoenn', /\broute (10[5-9]|122|12[4-9]|13[0-4])\b/i]]);
+
 /** The place the handheld draws for where a run is now. Always one of the app's own drawings, whatever the stop is called. */
-export function landmarkOf(stop: Stop | undefined, finished = false): Place {
+export function landmarkOf(stop: Stop | undefined, finished = false, region?: string): Place {
   if (finished) return 'trophy';
   if (!stop) return 'town';
   if (stop.kind === 'gym') return isLeague(stop) ? 'trophy' : 'dome';
+  if (region && AT_SEA.get(region)?.test(stop.name)) return 'harbour';
   return KINDS.find(([words]) => words.test(stop.name))?.[1] ?? 'forest';
 }
