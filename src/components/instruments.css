@@ -1,0 +1,58 @@
+/* A bar with ribs that fills up to the cap */
+.track { display: block; height: 20px; border: 3px solid var(--ink); border-radius: 9px; background: var(--tube-deep); overflow: hidden; }
+.track > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--amber) 0 7px, var(--amber-shade) 7px 9px); }
+.track > .track-over { background: repeating-linear-gradient(90deg, var(--action-lit) 0 7px, var(--action) 7px 9px); }
+
+.lamp { flex: none; display: block; width: 20px; height: 20px; border: 3px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 36% 30%, var(--lamp-shine) 0 14%, var(--lamp) 42%, var(--lamp-shade)); box-shadow: 0 0 10px 1px var(--lamp-glow); }
+.lamp { --lamp-shine: var(--on-action); --lamp: var(--amber); --lamp-shade: var(--amber-shade); --lamp-glow: color-mix(in srgb, var(--amber), transparent 40%); }
+.lamp[data-on='broken'] { --lamp: var(--action-lit); --lamp-shade: var(--action); --lamp-glow: color-mix(in srgb, var(--action-lit), transparent 40%); }
+.lamp[data-on='off'] { --lamp-shine: var(--lamp-off-lit); --lamp: var(--lamp-off); --lamp-shade: var(--lamp-off); box-shadow: none; }
+.lamps { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Numbers on dials, split across the middle */
+.dial { display: flex; justify-content: center; gap: 5px; }
+.dial > span { width: 46px; padding: 9px 0 10px; border: 3px solid var(--ink); border-radius: 12px; background: linear-gradient(var(--tube) 49%, var(--tube-deep) 49% 52%, var(--tube-lit) 52%) var(--tube); color: var(--tube-text); font: 400 31px/1 var(--display); text-align: center; }
+.dial > .dial-dim { color: var(--dial-dim); }
+
+/* What's behind small pictures */
+.rings { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: .32; pointer-events: none; }
+
+/* A large panel of glass */
+.tube.glass { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 24px; border-width: 5px; border-radius: var(--r-panel); color: var(--tube-text); }
+.glass h2, .glow-title { font-size: 18px; text-shadow: var(--halo); }
+.glass p { margin: 0; color: var(--glow-dim); }
+
+/* Blocks, or one long bar where there would be too many */
+.blocks { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.blocks > span { height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--block-off); }
+.blocks > .block-full, .meter-part { background: var(--tag, var(--amber)); box-shadow: 0 0 9px color-mix(in srgb, var(--tag, var(--amber)), transparent 50%), inset 0 3px 0 var(--block-lit), inset 0 0 0 1px var(--block-edge); }
+.meter-bar { flex: 1; min-width: 0; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--block-off); }
+.meter-bar > span { display: flex; gap: 2px; height: 100%; }
+.meter-part { border-radius: 5px; }
+.meter { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.meter li { display: flex; align-items: center; gap: 10px; }
+.meter-label { flex: none; width: clamp(84px, 32%, 150px); font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.meter strong { flex: none; min-width: 20px; text-align: right; }
+
+/* A gym's badge */
+.gym-badge { flex: none; position: relative; display: grid; place-items: center; width: 50px; height: 50px; color: var(--ink); }
+.gym-badge[data-league] { --color: var(--league); }
+.gym-badge > * { grid-area: 1 / 1; }
+.gym-badge > :first-child { width: 100%; height: 100%; }
+.gym-badge > :last-child { width: 50%; height: 50%; }
+.gym-badge-edge { fill: var(--color, var(--lost)); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.gym-badge[data-won] .gym-badge-edge { fill: var(--amber); }
+.gym-badge-shine { fill: var(--amber-lit); }
+
+/* The level caps, as steps */
+.tube.caps { flex: none; height: 210px; border-width: 5px; border-radius: 30px; }
+.caps svg { display: block; }
+.caps text { font: 600 15px var(--font); text-anchor: middle; fill: var(--tube-text); }
+.caps-line path { stroke: var(--glow); opacity: .16; }
+.caps .caps-line text { font-weight: 500; text-anchor: end; fill: var(--glow-dim); }
+.caps-path { fill: none; stroke: var(--glow); stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--glow)); }
+.caps-highest path { stroke: var(--amber-text); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.caps .caps-highest text { text-anchor: end; fill: var(--amber-text); }
+.caps-step circle { fill: var(--tube); stroke: var(--glow); stroke-width: 2; }
+.caps-step[data-won] circle { fill: var(--amber-text); stroke: var(--amber-text); }
+.caps-step[data-now] circle { fill: var(--route); stroke: var(--tube-text); }

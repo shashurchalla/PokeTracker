@@ -1,9 +1,10 @@
 // Moves the map: the camera, fingers and wheels, the trip along the way, and the name tags that go with it.
 import { onTick } from '../art/clock';
+import { blurOf, softOf } from '../art/tube';
 import type { Atlas, Sight, Spot } from './atlas';
 import { clampTo, dragged, landedAt, mix, overview, project, TILT, turnedAt, zoomedAt } from './camera';
 import type { Camera, Point } from './camera';
-import { drawGround, drawLive, fadeOut, inksOf } from './draw';
+import { drawGround, drawLive, fadeOut, inksOf, SPREAD } from './draw';
 import type { Craft, Hidden, View } from './draw';
 import type { Landing } from './glass';
 import { placeLabels } from './labels';
@@ -38,7 +39,11 @@ interface Parts {
   of: string;
   root: HTMLElement;
   ground: HTMLCanvasElement;
+  /** The glow around what moves, under it. */
+  soft: HTMLCanvasElement;
   live: HTMLCanvasElement;
+  /** What lies over everything, like the glass of a tube. */
+  glass: HTMLElement;
   /** The part of the page that's left for the map. */
   free: HTMLElement;
   /** One for each stop, then one for each other place with a name. */
@@ -61,9 +66,11 @@ const UNDER = 60;
 /** How far each player had come when the map was last open, so it carries on from there. */
 const before = new Map<string, number>();
 
-export function startMap({ of, root, ground, live, free, buttons, onPick }: Parts, first: Scene, landing: Landing | null) {
+export function startMap({ of, root, ground, soft, live, glass, free, buttons, onPick }: Parts, first: Scene, landing: Landing | null) {
   const groundPen = ground.getContext('2d', { alpha: false });
   const livePen = live.getContext('2d');
+  const soften = softOf(soft);
+  const blur = blurOf();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let scene = first;
   let ink = inksOf(root);
@@ -145,6 +152,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       Object.assign(canvas.style, { width: `${wide}px`, height: `${tall}px` });
       canvas.getContext('2d')?.setTransform(sharp, 0, 0, sharp, 0, 0);
     }
+    for (const layer of [soft, glass]) Object.assign(layer.style, { width: `${wide}px`, height: `${tall}px` });
     view = { ...view, left, top, width, height, wide, tall };
     controls = [...free.children].map((control) => {
       const box = control.getBoundingClientRect();
@@ -199,6 +207,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
   const draw = () => {
     if (stale && groundPen) {
       drawGround(groundPen, scene.atlas, view, ink, scene.off);
+      blur(groundPen, view.wide, view.tall, ink.glows);
       // It fades out where the list lies over it.
       const under = view.tall - view.top - view.height;
       if (!full && under > 0) fadeOut(groundPen, view, ink, under);
@@ -231,6 +240,9 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       growth: { time: still ? 1 : time, risen, most: still ? Infinity : holding() ? 2 : born < 1 ? 8 : moving() ? 1 : innerWidth < 900 ? 3 : 6, clear: 1 },
       off: scene.off,
     });
+    // It's drawn small whatever the screen, and made large again by the page.
+    soften(live, { red: ink.softRed, blue: ink.softBlue, glows: ink.glows }, view.wide / 2, view.tall / 2, 0.6, SPREAD);
+    glass.classList.toggle('map-still', still);
   };
 
   const step = (seconds: number) => {
@@ -498,7 +510,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       refit();
       wake();
     },
-    async leave(to: Landing): Promise<HTMLCanvasElement> {
+    async leave(to: Landing): Promise<HTMLElement> {
       full = true;
       size();
       const stop = scene.atlas.stops[center()];
@@ -506,10 +518,12 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       const picture = document.createElement('canvas');
       [picture.width, picture.height] = [ground.width, ground.height];
       const pen = picture.getContext('2d');
-      for (const canvas of [ground, live]) pen?.drawImage(canvas, 0, 0);
+      for (const canvas of [ground, soft, live]) pen?.drawImage(canvas, 0, 0, picture.width, picture.height);
       const box = ground.getBoundingClientRect();
-      Object.assign(picture.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
-      return picture;
+      const whole = document.createElement('div');
+      Object.assign(whole.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+      whole.append(picture, glass.cloneNode());
+      return whole;
     },
     seen: () => seen && free.getBoundingClientRect().bottom > 80,
     stop() {

@@ -84,3 +84,10 @@ export function linkRows(game: Game, players: readonly Player[], attempt: Attemp
     return { stop, each, result: logged.some(isAlive) ? 'alive' : 'missed', note: null };
   });
 }
+
+/** How many whole links an attempt has had, and how many of them were lost. */
+export function linkTotals(game: Game, players: readonly Player[], attempt: AttemptDetails): { links: number; lost: number } {
+  const rows = linkRows(game, players, attempt, (id) => id);
+  const lost = rows.filter((r) => r.result === 'lost').length;
+  return { links: lost + rows.filter((r) => r.result === 'alive').length, lost };
+}

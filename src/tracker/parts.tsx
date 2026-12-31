@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { Field, SelectField } from '../components/Field';
 import { Icon, ShapeIcon } from '../components/icons';
+import { Rings } from '../components/instruments';
 import { capital, PokemonPicture, typeColors, TypeTags } from '../components/pieces';
 import { SearchTags } from '../components/SearchTags';
 import { Sheet } from '../components/Sheet';
@@ -22,20 +23,28 @@ import './parts.css';
 export const callName = (e: Pick<Encounter, 'nickname' | 'species'>) => e.nickname ?? nameOf(e.species);
 export const levelText = (level: number | null) => (level === null ? '' : `, level ${level}`);
 
-/** A type-colored panel with the Pokémon on it, or a cross once it's lost. */
+/** A little screen with the Pokémon on it, or a cross once it's lost. */
 export function Art({ mon, size, lost }: { mon: Pokemon | undefined; size: number; lost?: boolean }) {
   return (
-    <span className="art" style={typeColors(lost ? undefined : mon?.types[0])} aria-hidden="true">
+    <span className={lost ? 'art art-lost' : 'art'} style={{ ...typeColors(lost ? undefined : mon?.types[0]), '--size': `${size}px` } as CSSProperties} aria-hidden="true">
+      <Rings />
       {lost || !mon ? <Icon name={lost ? 'close' : 'plus'} size={Math.round(size * 0.6)} /> : <PokemonPicture mon={mon} size={size} />}
     </span>
   );
 }
 
-/** The large picture at the top of an entry. It stands out over the edge of the color behind it. */
-export function Hero({ mon, lost }: { mon: Pokemon | undefined; lost?: boolean }) {
+/** The large picture of a Pokémon on a screen. It stands out over the edge of the glass. The framed one has the handheld's own shell around it. */
+export function Hero({ mon, lost, framed }: { mon: Pokemon | undefined; lost?: boolean; framed?: boolean }) {
+  const size = framed ? 224 : 150;
+  const glass = (
+    <span className="tube hero-glass">
+      <Rings />
+    </span>
+  );
   return (
-    <div className={lost ? 'hero hero-lost' : 'hero'} style={{ ...typeColors(lost ? undefined : mon?.types[0]), '--gap': `${mon ? gapUnder(mon) : 0}%` } as CSSProperties} aria-hidden="true">
-      {mon ? <PokemonPicture mon={mon} size={224} /> : <Icon name="plus" size={120} />}
+    <div className={`hero${framed ? ' hero-framed' : ''}${lost ? ' hero-lost' : ''}`} style={{ ...typeColors(lost ? undefined : mon?.types[0]), '--gap': `${mon ? gapUnder(mon) : 0}%` } as CSSProperties} aria-hidden="true">
+      {framed ? <span className="hero-bezel">{glass}</span> : glass}
+      {mon ? <PokemonPicture mon={mon} size={size} /> : <Icon name="plus" size={Math.round(size / 2)} />}
     </div>
   );
 }
@@ -100,7 +109,7 @@ export function PokemonSearch({ onPick, children }: SearchProps) {
                       search('');
                     }}
                   >
-                    <Art mon={mon} size={48} />
+                    <Art mon={mon} size={44} />
                     <span className="match-text">
                       <strong>{mon.name}</strong>
                       <small>{mon.types.map(capital).join(' and ')}, Stage {stageOf(mon)}, Gen {mon.generation}</small>
@@ -110,7 +119,7 @@ export function PokemonSearch({ onPick, children }: SearchProps) {
               ))}
             </ul>
             <p className="muted" role="status">
-              {matches.length === 0 ? 'No Pokémon match.' : `${matches.length} found.`}
+              {matches.length === 0 ? 'No Pokémon match.' : more > 0 ? `${more} more. Keep typing to narrow it down.` : `${matches.length} found.`}
             </p>
             {more > 0 && (
               <Button kind="outline" onClick={() => setAll(true)}>
@@ -126,13 +135,15 @@ export function PokemonSearch({ onPick, children }: SearchProps) {
 
 export function PickedCard({ mon }: { mon: Pokemon | undefined }) {
   return (
-    <div className="picked" style={typeColors(mon?.types[0])}>
+    <div className="picked">
+      <Art mon={mon} size={62} />
       <div>
         <strong>{mon ? mon.name : 'No Pokémon yet'}</strong>
-        <span>{mon ? pokedexNo(mon) : 'Search to pick one'}</span>
-        <TypeTags mon={mon} small />
+        <span className="picked-facts">
+          {mon ? pokedexNo(mon) : 'Search to pick one'}
+          <TypeTags mon={mon} small />
+        </span>
       </div>
-      <Art mon={mon} size={84} />
     </div>
   );
 }
@@ -220,34 +231,29 @@ export function AlsoHere({ encounter, attempt, readOnly }: { encounter: Encounte
   const { game, act, base } = useRun();
   const logMore = useLogMore(encounter.location_id);
   const others = attempt.encounters.filter((e) => e.location_id === encounter.location_id && e.id !== encounter.id);
-  const miss = others.find((e) => !isCatch(e));
+  const catches = others.filter(isCatch);
+  const miss = readOnly ? undefined : others.find((e) => !isCatch(e));
+  const more = readOnly ? null : logMore;
+  if (catches.length === 0 && !more && !miss) return null;
   return (
-    <>
-      {others.some(isCatch) && (
-        <div>
-          <h2>Also caught here</h2>
-          {others.filter(isCatch).map((e) => (
-            <Link key={e.id} className="list-row" to={`${base}/pokemon/${e.id}`}>
-              {callName(e)} {e.nickname && <span className="muted">{nameOf(e.species)}</span>}
-            </Link>
-          ))}
-        </div>
+    <section className="also">
+      {catches.length > 0 && <h2>Also caught here</h2>}
+      {catches.map((e) => (
+        <Link key={e.id} className="list-row" to={`${base}/pokemon/${e.id}`}>
+          {callName(e)} {e.nickname && <span className="muted">{nameOf(e.species)}</span>}
+        </Link>
+      ))}
+      {more && (
+        <Link to={`${base}/log/${encounter.location_id}`} className="list-row">
+          <Icon name="plus" /> {more} at {stopName(game, encounter.location_id)}
+        </Link>
       )}
-      {!readOnly && (
-        <div>
-          {logMore && (
-            <Link to={`${base}/log/${encounter.location_id}`} className="list-row">
-              <Icon name="plus" /> {logMore} at {stopName(game, encounter.location_id)}
-            </Link>
-          )}
-          {miss && (
-            <button type="button" className="list-row" onClick={() => void act(() => store.undoMiss(miss.id))}>
-              <Icon name="history" /> Undo the null encounter
-            </button>
-          )}
-        </div>
+      {miss && (
+        <button type="button" className="list-row" onClick={() => void act(() => store.undoMiss(miss.id))}>
+          <Icon name="history" /> Undo the null encounter
+        </button>
       )}
-    </>
+    </section>
   );
 }
 

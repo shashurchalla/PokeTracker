@@ -77,14 +77,8 @@
 .note h2 { color: var(--text); font-size: 20px; }
 .note p { margin: 8px 0 20px; }
 
-.bars { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.bars li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr; align-items: center; gap: 8px; }
-.bar-label { overflow-wrap: anywhere; }
-.bar-space { display: flex; align-items: center; gap: 8px; padding-right: 34px; border-left: 1px solid var(--line); }
-.bar { flex: none; height: 18px; border: 2px solid var(--ink); border-left: 0; border-radius: 0 5px 5px 0; background: var(--bar); }
-.bar-value { font-weight: 600; margin-right: -34px; }
-
 .list-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+.list-row:last-child { border-bottom: 0; }
 .list-row-danger { color: var(--red-text); }
 
 .warning { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border: 3px solid var(--ink); border-radius: var(--r-card); background: var(--gold-tint); color: var(--text); }

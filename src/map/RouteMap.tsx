@@ -41,7 +41,9 @@ export function RouteMap({ of, run, names, onPick, onLayers, children, ...scene 
   const root = useRef<HTMLDivElement>(null);
   const free = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLCanvasElement>(null);
+  const soft = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
+  const glass = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLElement | null)[]>([]);
   const engine = useRef<Engine>(undefined);
   const latest = useRef({ scene, onPick });
@@ -57,7 +59,7 @@ export function RouteMap({ of, run, names, onPick, onLayers, children, ...scene 
   useLayoutEffect(() => {
     const landing = run ? landingOn(run) : null;
     const map = startMap(
-      { of, root: root.current!, free: free.current!, ground: ground.current!, live: live.current!, buttons: () => buttons.current.slice(0, latest.current.scene.atlas.stops.length + latest.current.scene.atlas.sights.length), onPick: (stop) => picking.current(stop) },
+      { of, root: root.current!, free: free.current!, ground: ground.current!, soft: soft.current!, live: live.current!, glass: glass.current!, buttons: () => buttons.current.slice(0, latest.current.scene.atlas.stops.length + latest.current.scene.atlas.sights.length), onPick: (stop) => picking.current(stop) },
       latest.current.scene,
       landing,
     );
@@ -114,8 +116,9 @@ export function RouteMap({ of, run, names, onPick, onLayers, children, ...scene 
         </div>
       </div>
       <div className="route-map" ref={root} role="group" aria-label="Map" onKeyDown={keys}>
-        <canvas ref={ground} aria-hidden="true" />
-        <canvas ref={live} aria-hidden="true" />
+        <canvas ref={ground} className="map-ground" aria-hidden="true" />
+        <canvas ref={soft} className="map-soft" aria-hidden="true" />
+        <canvas ref={live} className="map-live" aria-hidden="true" />
         {atlas.stops.map(({ id, name, short, kind }, i) => {
           const { title, lost, icon, gym, beaten, who } = names[i]!;
           return (
@@ -154,6 +157,9 @@ export function RouteMap({ of, run, names, onPick, onLayers, children, ...scene 
             </span>
           </span>
         ))}
+        <div ref={glass} className="map-glass" aria-hidden="true">
+          <i />
+        </div>
       </div>
     </>
   );

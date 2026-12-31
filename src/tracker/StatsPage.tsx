@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarList } from '../components/pieces';
+import { Dial, Glass, Meter } from '../components/instruments';
 import { PillGroup } from '../components/PillGroup';
 import { soloStats } from '../game/stats';
 import { GroupStatsPage } from './GroupStatsPage';
@@ -29,27 +29,26 @@ function SoloStatsPage() {
     [range === 'all' ? 'Most badges' : 'Badges', stats.badges],
   ] as const;
   return (
-    <Layout title="Stats" section="stats">
-      <PillGroup label="Attempts to count" options={RANGES} value={range} onValue={setRange} />
+    <Layout title="Stats" section="stats" pill={<PillGroup label="Attempts to count" options={RANGES} value={range} onValue={setRange} />}>
       <dl className="totals">
         {totals.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value}</dd>
+            <dd>
+              <Dial value={value} />
+            </dd>
           </div>
         ))}
       </dl>
       <div className="stat-cards">
         {range === 'all' && (
-          <section className="card">
-            <h2>Pokémon lost in each attempt</h2>
-            <BarList bars={stats.lostByAttempt} empty="Nothing yet." />
-          </section>
+          <Glass title="Pokémon lost in each attempt">
+            <Meter bars={stats.lostByAttempt} empty="Nothing yet." />
+          </Glass>
         )}
-        <section className="card">
-          <h2>{me === null ? 'Where Pokémon are lost' : 'Where you lose Pokémon'}</h2>
-          <BarList bars={stats.lostByLocation} empty="Nobody has been lost." />
-        </section>
+        <Glass title={me === null ? 'Where Pokémon are lost' : 'Where you lose Pokémon'}>
+          <Meter bars={stats.lostByLocation} empty="Nobody has been lost." />
+        </Glass>
       </div>
     </Layout>
   );

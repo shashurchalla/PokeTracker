@@ -19,8 +19,8 @@ export function inksOf(element: Element) {
   return {
     places: Object.fromEntries((Object.keys(SHAPES) as Place[]).map((place) => [place, read(`--place-${place}`)])) as Record<Place, string>,
     marks: Object.fromEntries(MARK_KINDS.map((kind) => [kind, read(MARK_COLORS[kind])])) as Record<MarkKind, string>,
-    sea: read('--run'), land: read('--land'), grid: read('--grid'), scan: read('--scan'), glow: read('--glow'), paper: read('--paper'), hot: read('--route'),
-    amber: read('--amber'), accent: read('--line-amber'), tube: read('--tube'), ink: read('--ink'), red: read('--beam-red'), blue: read('--beam-blue'), glows: read('color-scheme') !== 'light',
+    sea: read('--run'), land: read('--land'), grid: read('--grid'), glow: read('--glow'), paper: read('--paper'), hot: read('--route'),
+    amber: read('--amber'), accent: read('--line-amber'), tube: read('--tube'), ink: read('--ink'), red: read('--beam-red'), blue: read('--beam-blue'), softRed: read('--fringe-red'), softBlue: read('--fringe-blue'), glows: read('color-scheme') !== 'light',
     tags: Array.from({ length: 10 }, (_, i) => read(`--player-${i + 1}-tag`)),
   };
 }
@@ -83,22 +83,8 @@ const middleOf = ({ edge }: Atlas): Spot => [(edge.left + edge.right) / 2, (edge
 
 // ---- The ground
 
-let water: { of: string; canvas: HTMLCanvasElement } | null = null;
-/** The water with faint lines across it, ready made. */
-function waterOf(ink: Inks, width: number, height: number): HTMLCanvasElement {
-  const of = [ink.sea, ink.scan, width, height].join();
-  if (water?.of === of) return water.canvas;
-  const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [width, height];
-  const pen = canvas.getContext('2d', { alpha: false })!;
-  pen.fillStyle = ink.sea;
-  pen.fillRect(0, 0, width, height);
-  pen.fillStyle = ink.scan;
-  const thick = 2 * Math.max(1, Math.round(devicePixelRatio || 1));
-  for (let y = thick; y < height; y += thick * 2) pen.fillRect(0, y, width, thick);
-  water = { of, canvas };
-  return canvas;
-}
+/** How much further apart red and blue get towards the edges of the glass. */
+export const SPREAD = 0.0035;
 
 function drawCompass(pen: CanvasRenderingContext2D, [x, y]: readonly number[], size: number, turn: number, ink: Inks) {
   const ring = new Path2D();
@@ -137,17 +123,21 @@ export function drawGround(pen: CanvasRenderingContext2D, atlas: Atlas, view: Vi
     for (const points of lines) follow(path, at, points, closed);
     return path;
   };
-  /** The two outer beams of the tube are a little apart from the middle one. */
+  /** The two outer beams of the tube are a little apart from the middle one, more so towards the edges. */
   const fringe = (path: Path2D, thick: number) => {
-    for (const [color, x] of [[ink.red, -1.8], [ink.blue, 1.8]] as const) {
-      pen.translate(x, 0);
+    for (const [color, way] of [[ink.red, -1], [ink.blue, 1]] as const) {
+      const size = 1 - way * SPREAD;
+      pen.save();
+      pen.translate((wide * (1 - size)) / 2 + way * 1.6, (tall * (1 - size)) / 2);
+      pen.scale(size, size);
       stroke(pen, path, color, thick, ink.glows ? 0.5 : 0.3);
-      pen.translate(-x, 0);
+      pen.restore();
     }
   };
   pen.lineCap = pen.lineJoin = 'round';
   pen.globalAlpha = 1;
-  pen.drawImage(waterOf(ink, pen.canvas.width, pen.canvas.height), 0, 0, wide, tall);
+  pen.fillStyle = ink.sea;
+  pen.fillRect(0, 0, wide, tall);
 
   if (!off.has('terrain')) {
     // Only the squares that can be seen
@@ -175,6 +165,7 @@ export function drawGround(pen: CanvasRenderingContext2D, atlas: Atlas, view: Vi
   if (atlas.lakes.length > 0) {
     const lakes = pathOf(atlas.lakes, true);
     fill(pen, lakes, ink.sea);
+    fringe(lakes, 1.7);
     stroke(pen, lakes, ink.glow, 1.7);
     const isles = pathOf(atlas.isles, true);
     fill(pen, isles, ink.land);
@@ -194,6 +185,7 @@ export function drawGround(pen: CanvasRenderingContext2D, atlas: Atlas, view: Vi
   // Two lines side by side over land, and dots over water
   const road = roadWidth(cam);
   const roads = pathOf(atlas.roads.filter((r) => !r.sea).map((r) => r.points), false);
+  fringe(roads, road);
   stroke(pen, roads, ink.paper, road, 0.62);
   stroke(pen, roads, ink.land, road * 0.55);
   pen.setLineDash([2, 9]);

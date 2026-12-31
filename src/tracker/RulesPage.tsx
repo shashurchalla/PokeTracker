@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Button, ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import type { IconName } from '../components/icons';
+import { Lamp } from '../components/instruments';
 import { choicesFor, RuleSwitches } from '../components/RuleSwitches';
 import { ReportSheet } from '../components/Together';
 import type { RuleChoice } from '../components/RuleSwitches';
@@ -15,12 +15,6 @@ import { BreakList } from './players';
 import { useRun } from './RunContext';
 import './RulesPage.css';
 
-const KIND_COLORS: Record<RuleKind, CSSProperties> = {
-  Linking: { '--color': 'var(--kind-linking)' } as CSSProperties,
-  Catching: { '--color': 'var(--kind-catching)' } as CSSProperties,
-  Battling: { '--color': 'var(--kind-battling)' } as CSSProperties,
-  Own: { '--color': 'var(--kind-own)' } as CSSProperties,
-};
 const KIND_NAMES: Record<RuleKind, string> = { Linking: 'Linking', Catching: 'Catching', Battling: 'Battling', Own: 'Your own' };
 
 interface Tile {
@@ -52,22 +46,23 @@ export function RulesPage() {
       section="rules"
       action={
         isCreator && (
-          <ButtonLink to={`/run/${run.id}/rules/edit`} kind="quiet" small>
+          <ButtonLink to={`/run/${run.id}/rules/edit`} kind="outline" small>
             Edit<span className="hidden-text"> rules</span>
           </ButtonLink>
         )
       }
+      asideFrom="page"
       aside={
         <section className="card rule-detail" aria-live="polite">
           <div>
-            <span className="rule-icon" style={shown.on ? KIND_COLORS[shown.kind] : undefined}>
-              <Icon name={shown.icon} size={28} />
+            <span className="rule-icon" data-off={!shown.on || undefined}>
+              <Icon name={shown.icon} size={34} />
             </span>
             <div>
               <h2>{shown.name}</h2>
-              <p>{shown.text}</p>
             </div>
           </div>
+          <p>{shown.text}</p>
           <p className="muted">{shown.on ? (shown.key === 'first' || shown.key === 'link' ? 'This rule is on, and the app carries it out.' : 'This rule is on. It’s a reminder, so the app never stops you.') : 'This rule is off for this run.'}</p>
           {together && shown.key !== 'link' && <BreakList ruleKey={shown.key} />}
           {together && me !== null && (
@@ -78,32 +73,33 @@ export function RulesPage() {
         </section>
       }
     >
-      <ul className="rule-tiles">
-        {tiles.map((t) => (
-          <li key={t.key}>
-            <button type="button" className="rule-tile" aria-pressed={t.key === shown.key} onClick={() => setSelected(t.key)}>
-              <span className={t.on ? 'rule-tile-art' : 'rule-tile-art rule-tile-off'} style={t.on ? KIND_COLORS[t.kind] : undefined}>
-                <Icon name={t.icon} size={40} />
-                {!t.on && <span className="tag tag-small tag-dark">Off</span>}
-              </span>
-              {broken(t.key) > 0 && (
-                <span className="rule-broken">
-                  {broken(t.key)}
-                  <span className="hidden-text"> broken</span>
-                </span>
-              )}
-              <span className="rule-tile-name">{t.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <ul className="rule-key" aria-label="Colors">
+      <div className="card rule-groups">
         {kinds.map((k) => (
-          <li key={k} style={KIND_COLORS[k]}>
-            {KIND_NAMES[k]}
-          </li>
+          <section key={k} className="rule-group">
+            <h2>{KIND_NAMES[k]}</h2>
+            <ul>
+              {tiles
+                .filter((t) => t.kind === k)
+                .map((t) => (
+                  <li key={t.key}>
+                    <button type="button" className="rule-tile" data-off={!t.on || undefined} aria-pressed={t.key === shown.key} onClick={() => setSelected(t.key)}>
+                      {broken(t.key) > 0 && (
+                        <span className="rule-broken">
+                          {broken(t.key)}
+                          <span className="hidden-text"> broken</span>
+                        </span>
+                      )}
+                      {!t.on && <span className="rule-off">Off</span>}
+                      <Lamp on={!t.on ? 'off' : broken(t.key) > 0 ? 'broken' : 'on'} />
+                      <Icon name={t.icon} size={34} />
+                      <span className="rule-tile-name">{t.name}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
       {reporting && <ReportSheet run={run} ruleKey={shown.on ? shown.key : undefined} onClose={() => setReporting(false)} onDone={() => void act(async () => {})} />}
     </Layout>
   );

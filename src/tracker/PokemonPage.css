@@ -1,20 +1,28 @@
-.entry { display: grid; gap: 18px; max-width: 760px; }
-.entry-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.entry-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.entry-facts > div { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; }
-.entry-fact { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--well); color: var(--ink); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.entry-evolve { background: var(--key); box-shadow: inset 0 -5px 0 var(--cream-shade); cursor: pointer; }
-.entry-level { display: flex; align-items: flex-start; gap: 12px; }
-.entry-level > div { flex: 1; }
-.entry-level > div > p { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0; }
-.entry-level-now { font-weight: 600; }
-.entry-level input { text-align: center; font-weight: 600; }
-/* Level with the box, below its label. */
-.entry-level > .entry-step { margin-top: 30px; }
-.entry-over { color: var(--red-text); font-weight: 600; }
-.entry-step { flex: none; width: 46px; height: 46px; padding: 0; border: 3px solid var(--ink); border-radius: 13px; background: var(--key); box-shadow: inset 0 -5px 0 var(--cream-shade); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; }
+.entry { display: grid; gap: 22px; padding-top: calc(16px + env(safe-area-inset-top)); }
+.entry-screen { position: relative; align-self: start; }
+.entry-screen .icon-button { position: absolute; z-index: 1; top: 2px; right: 2px; }
+.entry-screen .tracker-back { right: auto; left: 2px; }
+.entry-side { min-width: 0; display: grid; gap: 22px; align-content: start; }
+.entry-side > .linked, .entry-side > .also { padding: 18px 16px 24px; border: var(--border); border-radius: var(--r-panel); background: var(--cream); box-shadow: inset 0 5px 0 var(--cream-lit), inset 0 -8px 0 var(--cream-shade), 0 7px 0 var(--drop); }
+.entry-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.entry-top > div { flex: 1 1 170px; min-width: 0; }
+.entry-top h1 { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+.entry-top p { color: var(--text-muted); font-size: 17px; }
+.entry-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.entry-facts .muted { display: block; font-size: 15px; }
+.entry-facts strong { font-size: 17px; line-height: 1.25; }
+.entry-evolve { min-width: 0; padding: 11px 14px; border: 3px solid var(--ink); border-radius: 20px; background: var(--key); box-shadow: inset 0 -5px 0 var(--cream-shade); color: var(--ink); text-align: left; cursor: pointer; }
+.entry-evolve strong { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow-wrap: anywhere; }
+.entry-evolve svg { flex: none; }
+.entry-level > p { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 10px 0 6px; font-size: 18px; }
+.entry-steps { display: flex; align-items: flex-end; gap: 12px; }
+.entry-steps > div { flex: 1; min-width: 0; }
+.entry-steps input { text-align: center; font-weight: 700; }
+.entry-over { color: var(--red-text); font-weight: 700; }
+.entry-step { flex: none; display: grid; place-items: center; width: 54px; height: 54px; padding: 0 0 5px; border: var(--border); border-radius: 16px; background: var(--key); box-shadow: inset 0 -6px 0 var(--cream-shade); color: var(--ink); cursor: pointer; }
 .entry-step:disabled { opacity: .4; cursor: not-allowed; }
-.track { display: block; height: 11px; margin: 3px; border-radius: 4px; box-shadow: 0 0 0 3px var(--ink); background: var(--tube-deep); overflow: hidden; }
-.track > span { display: block; height: 100%; background: var(--bar); }
-.track > .track-over { background: var(--red-line); }
-.track-gold > span { background: var(--gold); }
+
+@media (min-width: 900px) {
+  .entry { grid-template-columns: minmax(320px, 440px) minmax(0, 760px); gap: 28px; padding-top: 0; }
+  .entry-side > .linked, .entry-side > .also { padding: 24px 24px 30px; }
+}

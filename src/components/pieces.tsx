@@ -8,7 +8,6 @@ import type { Pokemon } from '../game/pokemon';
 import { PlaceArt } from '../art/PlaceArt';
 import { placeOf } from '../game/looks';
 import type { Look } from '../game/looks';
-import type { Bar } from '../game/stats';
 import { Link } from '../router';
 import { Button } from './Button';
 import { Icon, isPokemonType, TypeIcon } from './icons';
@@ -27,11 +26,9 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 export function TypeTag({ type, small }: { type: PokemonType; small?: boolean }) {
   return (
     <span className={small ? 'tag tag-small' : 'tag'} style={typeColors(type)}>
-      {!small && (
-        <span className="tag-icon">
-          <TypeIcon type={type} size={14} />
-        </span>
-      )}
+      <span className="tag-icon">
+        <TypeIcon type={type} size={small ? 13 : 16} />
+      </span>
       {capital(type)}
     </span>
   );
@@ -167,24 +164,5 @@ export function Failed({ title, message, onRetry }: { title: string; message: st
       <p>{message}</p>
       {onRetry && <Button onClick={onRetry}>Try again</Button>}
     </div>
-  );
-}
-
-/** Bars on one shared scale, with the value at the end of each. */
-export function BarList({ bars, empty }: { bars: Bar[]; empty: string }) {
-  const most = Math.max(1, ...bars.map((b) => b.value));
-  if (bars.length === 0) return <p className="muted">{empty}</p>;
-  return (
-    <ul className="bars">
-      {bars.map((bar) => (
-        <li key={bar.label}>
-          <span className="bar-label">{bar.label}</span>
-          <span className="bar-space">
-            <span className="bar" style={{ width: `${(bar.value / most) * 100}%` }} />
-            <span className="bar-value">{bar.value}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }

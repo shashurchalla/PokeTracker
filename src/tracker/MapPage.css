@@ -30,14 +30,13 @@ button.stop, a.stop { cursor: pointer; }
 .stop-you { flex: 0 1 auto; min-width: 34px; padding: 0 9px 1px; border: 2px solid var(--ink); border-radius: 8px; background: var(--tag); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 14px; font-weight: 600; }
 .stop-you + .stop-you { margin-left: -8px; }
 
-.stop-details { display: flex; flex-direction: column; gap: 16px; }
+.stop-details { flex: none; display: flex; flex-direction: column; gap: 14px; }
 .stop-tube { height: 150px; flex: none; }
-.picked-name { font-size: 26px !important; overflow-wrap: anywhere; }
+.tracker-aside .picked-name { font-size: 25px; line-height: 1.2; overflow-wrap: anywhere; }
 .picked-status { margin: 0; color: var(--text-soft); }
 
 @media (min-width: 1200px) {
   .tracker-aside .route { padding: 4px 0 24px 36px; border: 0; background: none; box-shadow: none; }
   .tracker-aside .route-together { padding-top: 16px; }
   .tracker-aside .route .stop-picked { outline: 3px solid var(--action); outline-offset: 1px; }
-  .tracker-mapped .tracker-aside .tracker-bar { margin: 0; padding: 0; background: none; position: static; }
 }

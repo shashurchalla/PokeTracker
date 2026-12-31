@@ -14,6 +14,8 @@ interface Scene {
   players: number;
   /** Changes with every run, so two runs at the same place still change over. */
   of: string;
+  /** Drawn once and left alone. */
+  still?: boolean;
 }
 
 const TURN = Math.PI * 2;
@@ -49,6 +51,7 @@ export function ScreenArt(scene: Scene) {
     const copy = document.createElement('canvas');
     const tube = tubeOf(glass);
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const resting = () => calm.matches || wanted.current.still === true;
     let ink = inks();
     let shown = wanted.current;
     let angle = START;
@@ -110,7 +113,7 @@ export function ScreenArt(scene: Scene) {
       for (const [path, color] of [[lines[0], ink.glow], [lines[1], ink.amber]] as const) {
         stroke(path, color, 1.5, clear);
       }
-      if (shown.place === 'volcano' && tall > 0.6 && !calm.matches) {
+      if (shown.place === 'volcano' && tall > 0.6 && !resting()) {
         for (let i = 0; i < 4; i++) {
           const life = (time * 0.22 + i / 4) % 1;
           const puff = new Path2D();
@@ -141,7 +144,7 @@ export function ScreenArt(scene: Scene) {
       const apart = Math.min(1.6, 6 / count);
       for (let n = count - 1; n >= 0; n--) {
         const [sx, sy] = orbit(Math.max(0, at - n * apart), width, height);
-        const float = sy - 20 - (calm.matches ? 0 : Math.sin(time * 2.2 + n) * 1.8);
+        const float = sy - 20 - (resting() ? 0 : Math.sin(time * 2.2 + n) * 1.8);
         const stem = new Path2D();
         stem.moveTo(sx, sy);
         stem.lineTo(sx, float);
@@ -183,7 +186,7 @@ export function ScreenArt(scene: Scene) {
       // While it tunes in, the colors come further apart too.
       tube(layer, ink, sharp, 1.4 + tear * 3);
       // A faint band rolls slowly down the picture.
-      if (!calm.matches) {
+      if (!resting()) {
         const tall = h * 0.4;
         const top = ((time / ROLL) % 1) * (h + tall) - tall;
         const band = glass.createLinearGradient(0, top, 0, top + tall);
@@ -218,14 +221,14 @@ export function ScreenArt(scene: Scene) {
       stop?.();
       stop = null;
       if (!seen) return;
-      if (calm.matches) {
+      if (resting()) {
         rest();
         draw();
       } else stop = onTick(step, true);
     };
     changed.current = () => {
       const next = wanted.current;
-      if (calm.matches || !seen) {
+      if (resting() || !seen) {
         rest();
         if (seen) draw();
         return;

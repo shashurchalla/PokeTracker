@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Icon } from '../components/icons';
+import { LevelBar } from '../components/instruments';
 import { TypeTags } from '../components/pieces';
 import { Sheet } from '../components/Sheet';
 import { Switch } from '../components/Switch';
+import { Title } from '../components/Title';
 import { LIMITS, secondCatch, store } from '../data/store';
 import type { AttemptDetails, Encounter } from '../data/store';
+import { useMedia } from '../data/useMedia';
 import { evolutionsOf, findPokemon, nameOf, pokedexNo } from '../game/pokemon';
 import { isAlive, stopName } from '../game/progress';
 import { brokenRules } from '../game/rules';
-import { navigate } from '../router';
+import { Link, navigate } from '../router';
 import { Layout } from './Layout';
 import { AlsoHere, Art, callName, DeathSheet, Hero, LevelField, monOf, noteBreaks, PickedCard, PokemonSearch, readLevel, RuleNotes, useHere } from './parts';
 import { LinkedPokemon } from './players';
@@ -23,6 +26,7 @@ const TAGS = { team: 'On your team', box: 'In your box', lost: 'Lost', released:
 export function PokemonPage({ encounter, attempt }: { encounter: Encounter; attempt: AttemptDetails }) {
   const { game, next, rules, act, base, canEdit, me, together, who, everyone } = useRun();
   const here = useHere();
+  const wide = useMedia('(min-width: 900px)');
   const [sheet, setSheet] = useState<'edit' | 'death' | 'evolve' | null>(null);
   const mon = monOf(encounter);
   const isPast = attempt.attempt.ended_at !== null;
@@ -90,7 +94,6 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
   const shownName = (naming.current > 0 ? name.current : encounter.nickname) ?? '';
 
   const back = isPast ? `${base}/attempt/${attempt.attempt.id}?at=${encounter.location_id}` : `${base}?at=${encounter.location_id}`;
-  const top = cap ?? LIMITS.maxLevel;
   const bar = canChange ? (
     <div className="button-row">
       <Button
@@ -109,111 +112,110 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
   ) : undefined;
 
   return (
-    <Layout
-      title={callName(encounter)}
-      sub={`${nameOf(encounter.species)}${mon ? `, ${pokedexNo(mon)}` : ''}`}
-      section={isPast ? 'attempts' : 'map'}
-      back={back}
-      bar={bar}
-      action={
-        canChange && (
-          <button type="button" className="icon-button" aria-label="Edit this Pokémon" onClick={() => setSheet('edit')}>
-            <Icon name="pencil" size={24} />
-          </button>
-        )
-      }
-    >
+    <Layout title={callName(encounter)} section={isPast ? 'attempts' : 'map'} bar={wide ? undefined : bar} bare>
       <div className="entry">
-        <Hero mon={mon} lost={!alive} />
-        <div className="entry-tags">
-          <TypeTags mon={mon} />
-          <span className="tags">
-            {encounter.is_shiny && (
-              <span className="tag tag-gold">
-                <Icon name="sparkle" size={16} /> Shiny
-              </span>
-            )}
-            <span className={encounter.state === 'team' ? 'tag tag-good' : 'tag tag-plain'}>{canEdit ? TAGS[encounter.state] : THEIR_TAGS[encounter.state]}</span>
-          </span>
-        </div>
-        {death && (
-          <p className="warning">
-            <Icon name="grave" />
-            <span>
-              {first && `Lost with ${who(first.user_id) === 'You' ? 'your' : `${who(first.user_id)}'s`} ${callName(first)}, which fainted at ${stopName(game, death.died_at)}`}
-              {!first && `Lost at ${stopName(game, death.died_at)}`}
-              {death.foe && ` to ${death.foe}`}.
-            </span>
-          </p>
-        )}
-        {missedBy !== undefined && (
-          <p className="warning">
-            <Icon name="link" />
-            <span>Released, because {who(missedBy) === 'You' ? 'you' : who(missedBy)} missed the encounter here.</span>
-          </p>
-        )}
-        <div className="entry-facts">
-          <div>
-            <span className="muted">Met at</span>
-            <span className="entry-fact">{place}</span>
-          </div>
-          <div>
-            <span className="muted">Evolves into</span>
-            {evolutions.length === 0 || !canChange ? (
-              <span className="entry-fact">{evolutions.length === 0 ? "Doesn't evolve" : evolutions.length === 1 ? evolutions[0]!.name : `${evolutions.length} Pokémon`}</span>
-            ) : (
-              <button type="button" className="entry-fact entry-evolve" onClick={() => setSheet('evolve')}>
-                {evolutions.length === 1 ? evolutions[0]!.name : `${evolutions.length} choices`} <Icon name="next" size={18} />
-              </button>
-            )}
-          </div>
-        </div>
-        {canChange && (
-          <div onBlur={() => setTypingName(null)}>
-            <Field label="Nickname" placeholder="Give it a name" maxLength={LIMITS.nickname} value={typingName ?? shownName} onValue={typeName} />
-          </div>
-        )}
-        <div className="entry-level">
+        <div className="entry-screen">
+          <Hero mon={mon} lost={!alive} framed />
+          <Link to={back} className="icon-button tracker-back" aria-label="Back">
+            <Icon name="back" size={24} />
+          </Link>
           {canChange && (
-            <button type="button" className="entry-step" aria-label="Level down" disabled={shown === null || shown <= LIMITS.minLevel} onClick={() => step(-1)}>
-              <span aria-hidden="true">−</span>
+            <button type="button" className="icon-button" aria-label="Edit this Pokémon" onClick={() => setSheet('edit')}>
+              <Icon name="pencil" size={24} />
             </button>
           )}
-          <div>
+        </div>
+        <div className="entry-side">
+          <section className="card entry-card">
+            <div className="entry-top">
+              <div>
+                <Title>{callName(encounter)}</Title>
+                <p>{`${nameOf(encounter.species)}${mon ? `, ${pokedexNo(mon)}` : ''}`}</p>
+              </div>
+              <span className={alive ? 'tag tag-good' : 'tag tag-plain'}>
+                {encounter.state === 'team' && <Icon name="check" size={16} />}
+                {canEdit ? TAGS[encounter.state] : THEIR_TAGS[encounter.state]}
+              </span>
+            </div>
+            <div className="tags">
+              <TypeTags mon={mon} />
+              {encounter.is_shiny && (
+                <span className="tag tag-gold">
+                  <Icon name="sparkle" size={16} /> Shiny
+                </span>
+              )}
+            </div>
+            {death && (
+              <p className="warning">
+                <Icon name="grave" />
+                <span>
+                  {first && `Lost with ${who(first.user_id) === 'You' ? 'your' : `${who(first.user_id)}'s`} ${callName(first)}, which fainted at ${stopName(game, death.died_at)}`}
+                  {!first && `Lost at ${stopName(game, death.died_at)}`}
+                  {death.foe && ` to ${death.foe}`}.
+                </span>
+              </p>
+            )}
+            {missedBy !== undefined && (
+              <p className="warning">
+                <Icon name="link" />
+                <span>Released, because {who(missedBy) === 'You' ? 'you' : who(missedBy)} missed the encounter here.</span>
+              </p>
+            )}
+            <div className="entry-facts">
+              <div className="well">
+                <span className="muted">Met at</span>
+                <strong>{place}</strong>
+              </div>
+              {evolutions.length === 0 || !canChange ? (
+                <div className="well">
+                  <span className="muted">Evolves into</span>
+                  <strong>{evolutions.length === 0 ? "Doesn't evolve" : evolutions.length === 1 ? evolutions[0]!.name : `${evolutions.length} Pokémon`}</strong>
+                </div>
+              ) : (
+                <button type="button" className="entry-evolve" onClick={() => setSheet('evolve')}>
+                  <span className="muted">Evolves into</span>
+                  <strong>
+                    {evolutions.length === 1 ? evolutions[0]!.name : `${evolutions.length} choices`} <Icon name="next" size={18} />
+                  </strong>
+                </button>
+              )}
+            </div>
             {canChange && (
-              <div onBlur={() => setTyping(null)}>
-                <LevelField value={typing ?? (shown === null ? '' : String(shown))} onValue={typeLevel} />
+              <div onBlur={() => setTypingName(null)}>
+                <Field label="Nickname" placeholder="Give it a name" maxLength={LIMITS.nickname} value={typingName ?? shownName} onValue={typeName} />
               </div>
             )}
-            <p>
-              <span role="status" className={canChange ? 'hidden-text' : 'entry-level-now'}>
-                {shown === null ? 'No level yet' : `Level ${shown}`}
-              </span>
-              {cap !== null && !readOnly && <span className={shown !== null && shown > cap ? 'entry-over' : 'muted'}>Cap {cap}</span>}
-            </p>
-            <span className="track">
-              <span
-                className={shown !== null && shown > top ? 'track-over' : undefined}
-                style={{ width: `${Math.min(100, ((shown ?? 0) / top) * 100)}%` }}
-              />
-            </span>
-          </div>
-          {canChange && (
-            <button type="button" className="entry-step" aria-label="Level up" disabled={shown === LIMITS.maxLevel} onClick={() => step(1)}>
-              <span aria-hidden="true">+</span>
-            </button>
-          )}
+            <div className="entry-level">
+              {canChange && (
+                <div className="entry-steps">
+                  <button type="button" className="entry-step" aria-label="Level down" disabled={shown === null || shown <= LIMITS.minLevel} onClick={() => step(-1)}>
+                    <Icon name="minus" size={22} />
+                  </button>
+                  <div onBlur={() => setTyping(null)}>
+                    <LevelField value={typing ?? (shown === null ? '' : String(shown))} onValue={typeLevel} />
+                  </div>
+                  <button type="button" className="entry-step" aria-label="Level up" disabled={shown === LIMITS.maxLevel} onClick={() => step(1)}>
+                    <Icon name="plus" size={22} />
+                  </button>
+                </div>
+              )}
+              <p>
+                <strong role="status">{shown === null ? 'No level yet' : `Level ${shown}`}</strong>
+                {cap !== null && !readOnly && <span className={shown !== null && shown > cap ? 'entry-over' : 'muted'}>{shown !== null && shown > cap ? `Over the cap of ${cap}` : `Cap ${cap}`}</span>}
+              </p>
+              <LevelBar level={shown ?? 0} cap={readOnly ? null : cap} />
+            </div>
+            <RuleNotes broken={broken} />
+            {!readOnly && (
+              <button type="button" className="list-row" onClick={() => void here(encounter.location_id)}>
+                <Icon name="here" /> I'm at {place} now
+              </button>
+            )}
+          </section>
+          <LinkedPokemon encounter={encounter} />
+          <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
+          {wide && bar}
         </div>
-        <RuleNotes broken={broken} />
-        {!readOnly && (
-          <div>
-            <button type="button" className="list-row" onClick={() => void here(encounter.location_id)}>
-              <Icon name="here" /> I'm at {place} now
-            </button>
-          </div>
-        )}
-        <LinkedPokemon encounter={encounter} />
-        <AlsoHere encounter={encounter} attempt={attempt} readOnly={readOnly} />
       </div>
       {sheet === 'death' && <DeathSheet encounter={encounter} onClose={() => setSheet(null)} />}
       {sheet === 'edit' && <EditSheet encounter={encounter} onClose={() => setSheet(null)} onRemoved={() => navigate(back, { replace: true })} />}
@@ -231,7 +233,7 @@ export function PokemonPage({ encounter, attempt }: { encounter: Encounter; atte
                   setSheet(null);
                 }}
               >
-                <Art mon={to} size={48} />
+                <Art mon={to} size={44} />
                 <span className="match-text">
                   <strong>{to.name}</strong>
                 </span>

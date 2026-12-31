@@ -1,14 +1,26 @@
-.log-fields { min-width: 0; display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
-.log-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.log-row > .muted { flex: 1; }
-.log-shiny .switch { gap: 10px; }
-.log-name { margin-top: 18px; font-size: 28px !important; }
-.log-empty { min-height: 200px; margin: 0; place-items: center; }
-.wide-only.log-empty { display: none; }
-.null-note { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: 24px; pointer-events: none; }
-.null-note:empty { display: none; }
-.null-note > div { display: grid; justify-items: center; gap: 8px; max-width: 320px; padding: 22px; border-radius: var(--r-panel); text-align: center; }
-.null-note span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--raised); }
-.null-note p { margin: 0; }
-@media (min-width: 1200px) { .wide-only.log-empty { display: grid; } .null-note { right: 364px; left: 208px; } }
+.log-fields { gap: 16px; margin: 0; }
+.log-row { display: flex; align-items: flex-end; gap: 12px; }
+.log-row > .field { flex: 0 1 110px; }
+.log-row > :last-child:not(.field) { flex: 1; min-width: 0; }
+.log-row .pills { width: 100%; }
+.log-row .pill span { min-height: 42px; }
+.log-row p { margin: 0 0 6px; }
 .log-only-shiny { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold-text); }
+.link-note { margin: 0; line-height: 1.7; }
+.link-note .player-tag { vertical-align: 1px; }
+.log-hint { margin: 0; color: var(--tube-text); }
+
+/* Nothing found yet: a sweep goes round and round */
+.tube.radar { display: grid; place-items: center; height: 350px; border-width: 5px; border-radius: 30px; }
+.radar-ground { position: absolute; width: min(74%, 460px); aspect-ratio: 1; scale: 1 .5; border-radius: 50%; border: 2px solid var(--glow-dim); opacity: .8; background:
+  repeating-radial-gradient(circle, transparent 0 16.4%, var(--glow-dim) 16.4% 16.9%), linear-gradient(var(--glow-dim), var(--glow-dim)) 50% 50% / 100% 2px no-repeat, linear-gradient(var(--glow-dim), var(--glow-dim)) 50% 50% / 1px 100% no-repeat; }
+.radar-ground::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 78%, var(--glow)); opacity: .5; animation: sweep 5s linear infinite; }
+@keyframes sweep { to { rotate: 360deg; } }
+.radar p { position: absolute; z-index: 1; bottom: 26px; margin: 0; padding: 0 16px; font-size: 18px; font-weight: 600; text-align: center; text-shadow: 0 0 6px var(--tube), 0 0 6px var(--tube), var(--halo); }
+
+/* Said above everything it turns off */
+.null-note:empty { display: none; }
+.null-note > div { display: flex; align-items: center; gap: 16px; padding: 14px 18px 18px; border: var(--border); border-radius: 26px; background: var(--amber); box-shadow: inset 0 -7px 0 var(--amber-shade); color: var(--ink); }
+.null-note svg { flex: none; }
+.null-note h2 { font: 700 18px/1.3 var(--font); -webkit-text-stroke: 0; }
+.null-note p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }

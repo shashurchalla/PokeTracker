@@ -27,7 +27,7 @@ export interface OpenMap {
   /** Whether it's on screen, so it can be seen flying in. */
   seen: () => boolean;
   /** Flies the camera into the place where the player is, and gives a picture of the whole window. */
-  leave: (landing: Landing) => Promise<HTMLCanvasElement>;
+  leave: (landing: Landing) => Promise<HTMLElement>;
 }
 
 let busy = false;

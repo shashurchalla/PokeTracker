@@ -23,6 +23,10 @@
   --grille-red: rgba(255, 40, 40, .07);  --grille-green: rgba(40, 255, 90, .05);  --grille-blue: rgba(60, 90, 255, .08);
   --fringe-red: rgba(255, 59, 42, .5);  --fringe-blue: rgba(47, 125, 255, .6);
   --route: #FF7A55;  --paper: #FFF3D6;
+  --bank: #021A1A;           /* behind the keys along the bottom */
+  --lamp-off: #5C463B;  --lamp-off-lit: #A78D78;
+  --dial-dim: #2F6E66;
+  --block-off: rgba(141, 255, 228, .22);  --block-lit: rgba(255, 255, 255, .4);  --block-edge: transparent;
 
   /* one job each */
   --amber: #FFBE4D;  --amber-lit: #FFE0A3;  --amber-shade: #D98A1B;   /* selected, now, you */
@@ -146,6 +150,8 @@
   --halo: 0 0 0 transparent;
   --scan-deep: rgba(11, 90, 82, .11);  --tube-shine: rgba(255, 255, 255, .6);  --roll: rgba(255, 255, 255, .28);
   --route: #E2401F;  --paper: #201310;
+  --bank: #A9CFC4;  --dial-dim: #8FB3A6;
+  --block-off: rgba(11, 90, 82, .28);  --block-edge: #201310;
   --alive: #8EE3CC;
   --amber-text: #9A4A00;  --loss-on-run: #A82C18;
   --line-amber: #C65A00;
@@ -170,6 +176,8 @@
   --halo: 0 0 12px rgba(196, 120, 255, .6);
   --roll: rgba(220, 184, 255, .09);
   --paper: #F8ECFF;
+  --bank: #12072A;  --dial-dim: #6A4BA0;
+  --block-off: rgba(220, 184, 255, .24);
   --action: #C2216F;  --action-lit: #EE72AB;  --action-shade: #4F2496;
   --alive: #DCB8FF;
   --loss-text: #A3195B;

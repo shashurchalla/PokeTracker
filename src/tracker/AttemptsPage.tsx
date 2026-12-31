@@ -1,21 +1,26 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { ScreenArt } from '../art/ScreenArt';
 import { Button, ButtonLink } from '../components/Button';
 import { Field } from '../components/Field';
+import { Lamps } from '../components/instruments';
 import { Sheet } from '../components/Sheet';
 import { LIMITS, store } from '../data/store';
-import { badgeGyms, beatenIn, countBadges, isCatch, stopName } from '../game/progress';
+import { linkTotals } from '../game/groupStats';
+import { badgeGyms, beatenIn, countBadges, isCatch, routeDone, stopName } from '../game/progress';
+import { atlasesFor } from '../map/atlas';
 import { navigate } from '../router';
 import { Layout } from './Layout';
 import { spotOf, useRun } from './RunContext';
 import './AttemptsPage.css';
 
 export function AttemptsPage() {
-  const { run, attempts, open, game, act, base, isCreator, canEdit, together } = useRun();
+  const { run, attempts, everyone, open, game, maps, act, base, isCreator, canEdit, together, players } = useRun();
   const [starting, setStarting] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const newest = open.attempt.number + 1;
   const total = badgeGyms(game).length;
+  const stops = useMemo(() => atlasesFor(game, maps).flatMap((a) => a.stops), [game, maps]);
   return (
     <Layout
       title="Attempts"
@@ -31,45 +36,44 @@ export function AttemptsPage() {
       <ol className="attempts" reversed>
         {[...attempts].reverse().map((a) => {
           const { attempt, encounters } = a;
-          const badges = countBadges(game, beatenIn(a));
+          const beaten = beatenIn(a);
+          const badges = countBadges(game, beaten);
           const spot = spotOf(a);
           const isOpen = attempt.ended_at === null;
+          const links = run.play_style === 'linklock' ? linkTotals(game, players, everyone.find((e) => e.attempt.id === attempt.id) ?? a) : null;
+          const facts = links
+            ? ([['Links', links.links], ['Links lost', links.lost]] as const)
+            : ([['Caught', encounters.filter(isCatch).length], ['Lost', encounters.filter((e) => e.state === 'lost').length]] as const);
+          const place = (stops.find((s) => s.id === spot) ?? stops[0])?.mark.place ?? 'town';
           return (
-            <li key={attempt.id} className="card">
-              <div className="attempt-top">
-                <h2>Attempt {attempt.number}</h2>
-                {isOpen ? (
-                  <span className="tag tag-good">Now</span>
-                ) : (
-                  <ButtonLink to={`${base}/attempt/${attempt.id}`} kind="quiet" small>
-                    Look back<span className="hidden-text"> at attempt {attempt.number}</span>
-                  </ButtonLink>
-                )}
+            <li key={attempt.id} className="attempt">
+              <span className="tube attempt-screen">
+                <ScreenArt of={attempt.id} place={place} done={routeDone(game, spot, beaten)} players={isOpen ? players.length : 1} still={!isOpen} />
+              </span>
+              <div className="attempt-text">
+                <div className="attempt-top">
+                  <h2>Attempt {attempt.number}</h2>
+                  {isOpen ? (
+                    <span className="tag tag-gold">Now</span>
+                  ) : (
+                    <ButtonLink to={`${base}/attempt/${attempt.id}`} kind="outline" small>
+                      Look back<span className="hidden-text"> at attempt {attempt.number}</span>
+                    </ButtonLink>
+                  )}
+                </div>
+                <p>
+                  <strong>{spot ? stopName(game, spot) : 'Just started'}</strong>
+                  <span>{isOpen ? (run.finished_at ? 'Finished' : 'In progress') : (attempt.end_note ?? 'Ended')}</span>
+                </p>
+                {total > 0 && <Lamps lit={badges} of={total} />}
               </div>
-              <div>
-                <strong>{spot ? stopName(game, spot) : 'Just started'}</strong>
-                <p className="attempt-note">{isOpen ? (run.finished_at ? 'Finished' : 'In progress') : (attempt.end_note ?? 'Ended')}</p>
-              </div>
-              {total > 0 && (
-                <div className="badge-bar" aria-hidden="true">
-                  {Array.from({ length: total }, (_, i) => (
-                    <span key={i} className={i < badges ? 'on' : undefined} />
-                  ))}
-                </div>
-              )}
-              <dl className="attempt-facts">
-                <div>
-                  <dt>Badges</dt>
-                  <dd>{badges}</dd>
-                </div>
-                <div>
-                  <dt>Caught</dt>
-                  <dd>{encounters.filter(isCatch).length}</dd>
-                </div>
-                <div>
-                  <dt>Lost</dt>
-                  <dd>{encounters.filter((e) => e.state === 'lost').length}</dd>
-                </div>
+              <dl>
+                {[['Badges', badges] as const, ...facts].map(([label, value]) => (
+                  <div key={label} className="well">
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
               </dl>
             </li>
           );

@@ -2,9 +2,10 @@
 import type { CSSProperties } from 'react';
 import { Button, ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
+import { Lamp } from '../components/instruments';
 import { store } from '../data/store';
 import type { Encounter, Player } from '../data/store';
-import { monName } from '../game/groupStats';
+import { listNames, monName } from '../game/groupStats';
 import { nameOf } from '../game/pokemon';
 import { isCatch, stopName } from '../game/progress';
 import { Link } from '../router';
@@ -34,7 +35,7 @@ export function LookingAround() {
   return (
     <div className="looking">
       <p>You can look around, but only {viewing.display_name} can make changes.</p>
-      <ButtonLink to={home} kind="outline" small>
+      <ButtonLink to={home} kind="picked" small>
         My tracker
       </ButtonLink>
     </div>
@@ -50,6 +51,14 @@ export function useOthersAt(encounter: Pick<Encounter, 'attempt_id' | 'location_
   return players.flatMap((p) => (p.id === encounter.user_id ? [] : (all.find((e) => e.user_id === p.id && e.location_id === encounter.location_id && !e.is_extra) ?? [])));
 }
 
+/** Who a Pokémon on the team is linked with. Only for linklocks. */
+export function LinkedWith({ encounter }: { encounter: Encounter }) {
+  const { linked } = useRun();
+  const others = useOthersAt(encounter).filter(isCatch);
+  if (!linked || encounter.is_extra) return null;
+  return <span className="mon-linked">{others.length > 0 ? `Linked with ${listNames(others.map(monName))}` : 'Not linked yet'}</span>;
+}
+
 /** The Pokémon this one is linked to, on its entry. */
 export function LinkedPokemon({ encounter }: { encounter: Encounter }) {
   const { run, trackerOf } = useRun();
@@ -62,7 +71,7 @@ export function LinkedPokemon({ encounter }: { encounter: Encounter }) {
       {others.map((e) => {
         const inside = (
           <>
-            <Art mon={monOf(e)} size={64} lost={!isCatch(e) || e.state === 'lost'} />
+            <Art mon={monOf(e)} size={52} lost={!isCatch(e) || e.state === 'lost'} />
             <span className="linked-text">
               <strong>{isCatch(e) ? monName(e) : 'Missed'}</strong>
               <span>
@@ -94,8 +103,8 @@ export function EveryoneAt({ encounter }: { encounter: Encounter }) {
   if (!together) return null;
   const all = everyone.find((a) => a.attempt.id === encounter.attempt_id)?.encounters ?? [];
   return (
-    <section className="everyone">
-      <h2>Everyone at {stopName(game, encounter.location_id)}</h2>
+    <section className="well everyone">
+      <h3>Everyone at {stopName(game, encounter.location_id)}</h3>
       <ul>
         {players.map((p) => {
           const e = all.find((x) => x.user_id === p.id && x.location_id === encounter.location_id && !x.is_extra);
@@ -119,7 +128,8 @@ export function BreakList({ ruleKey }: { ruleKey: string }) {
   return (
     <ul className="breaks">
       {breaks.map((b) => (
-        <li key={b.id}>
+        <li key={b.id} className="well">
+          <Lamp on="broken" />
           <PlayerTag id={b.offender_id} />
           <span>{[b.location_id && stopName(game, b.location_id), b.note].filter(Boolean).join(': ') || 'Reported by a player'}</span>
           {me !== null && b.reported_by === me && (
