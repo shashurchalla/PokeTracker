@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FocusEvent, MouseEvent, PointerEvent } from 'react';
-import type { Place } from '../art/places';
 import { Button, ButtonLink } from '../components/Button';
 import { Cartridge } from '../components/Cartridge';
 import { Field, SelectField } from '../components/Field';
@@ -18,20 +17,20 @@ import { useSlot } from '../components/useSlot';
 import { useWhenBack } from '../data/useWhenBack';
 import { BringOver } from '../components/BringOver';
 import { hasServer, store } from '../data/store';
-import type { PlayStyle, RunSummary, SortBy } from '../data/store';
+import type { PlayStyle, SortBy } from '../data/store';
 import { messageOf } from '../data/useAction';
 import { useLoad } from '../data/useLoad';
 import { useMedia } from '../data/useMedia';
-import { loadGameOf, regionOfRun } from '../game/games';
-import type { Game } from '../game/games';
+import { regionOfRun } from '../game/games';
 import { RUN_TAGS, searchRuns } from '../game/search';
-import { landmarkOf } from '../game/landmarks';
-import { badgeGyms, countBadges, plural, routeDone, stopName } from '../game/progress';
+import { plural } from '../game/progress';
 import { nextOnShelf } from '../game/shelf';
 import type { Way } from '../game/shelf';
 import { diveIn, emerge } from '../map/dive';
 import { Link, navigate } from '../router';
 import { prepareRun } from '../tracker/RunContext';
+import { loadHome } from './loadHome';
+import type { Card } from './loadHome';
 import './HomePage.css';
 
 const STYLES: { value: PlayStyle | 'all'; label: string }[] = [
@@ -48,36 +47,6 @@ const SORTS: { value: SortBy; label: string }[] = [
 ];
 
 const runAddress = (id: string) => `/run/${id}`;
-
-interface Card extends RunSummary {
-  place: string;
-  landmark: Place;
-  badgeCount?: string;
-  /** How far along the route it is, from 0 to 1. Missing when its game won't load. */
-  done?: number;
-}
-
-async function loadHome() {
-  const [profile, preferences, runs] = await Promise.all([store.getProfile(), store.getPreferences(), store.listRuns()]);
-  const cards = await Promise.all(
-    runs.map(async (summary): Promise<Card> => {
-      // A game that won't load shouldn't hide the run, so it can still be renamed or deleted.
-      const game: Game | null = await loadGameOf(summary.run).catch(() => null);
-      const over = summary.run.finished_at !== null;
-      if (!game) return { ...summary, place: "This run's game couldn't be loaded", landmark: landmarkOf(undefined, over) };
-      const beaten = new Set(summary.badges);
-      const at = summary.position?.location_id ?? null;
-      return {
-        ...summary,
-        place: over ? 'Champion' : at ? stopName(game, at) : 'Just started',
-        landmark: landmarkOf(at ? (game.stops.find((stop) => stop.id === at) ?? game.stops[0]) : undefined, over, regionOfRun(summary.run)),
-        badgeCount: `${countBadges(game, beaten)} of ${plural(badgeGyms(game).length, 'badge')}`,
-        done: routeDone(game, at, beaten, over),
-      };
-    }),
-  );
-  return { profile, preferences, cards };
-}
 
 function arrange(cards: Card[], sort: SortBy): Card[] {
   if (sort === 'name') return [...cards].sort((a, b) => a.run.name.localeCompare(b.run.name));

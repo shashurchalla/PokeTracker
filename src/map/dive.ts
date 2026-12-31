@@ -1,16 +1,21 @@
-// Going into a run through the handheld's glass, and back out of it. The two pages never show at the same time, so a
-// picture of the glass covers the window while one takes the place of the other.
+// Going into a run through the handheld's glass, and back out of it. Only one picture of the screen moves, never the
+// page itself: a page would be drawn again at every size, and that takes longer than the whole trip.
 import type { MouseEvent } from 'react';
+import { hush } from '../art/clock';
+import { prepareHome } from '../pages/loadHome';
 import { navigate } from '../router';
 import { cover, landingFor } from './glass';
 import type { Landing } from './glass';
 
-const PRESS = 260;
-const DIVE = 1050;
-const HANDOVER = 320;
+const PRESS = 90;
+const GROW = 780;
+/** When the page is out of sight, so the next one can take its place while the picture still moves. */
+const SHUT = 0.58;
+const HANDOVER = 300;
 const CONTROLS = 800;
-const UNCOVER = 220;
-const EMERGE = 900;
+const UNCOVER = 180;
+const SHRINK = 640;
+const BLEND = 90;
 /** However it goes, the page is never kept from the player longer than this. */
 const LONGEST = 4000;
 
@@ -26,16 +31,20 @@ export interface OpenMap {
 }
 
 let busy = false;
-let going: { run: string; landing: Landing } | null = null;
+let going: { run: string; landing: Landing; grown: Promise<unknown> } | null = null;
 let coming: string | null = null;
 let map: OpenMap | null = null;
-let sheet: HTMLElement | null = null;
+/** What lies over the page: a shade that hides it, and the picture. */
+let sheet: { root: HTMLElement; shade: HTMLElement } | null = null;
 let timer = 0;
 let shape = 1.65;
 
 export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = (time: number) => new Promise<void>((done) => setTimeout(done, time));
 const root = () => document.getElementById('root')!;
+const wait = (time: number) => new Promise<void>((done) => setTimeout(done, time));
+const over = (playing: Animation) => new Promise<void>((done) => (playing.onfinish = playing.oncancel = () => done()));
+const fade = (what: HTMLElement, to: 0 | 1, duration: number, delay = 0) =>
+  over(what.animate([{ opacity: 1 - to }, { opacity: to }], { duration, delay, easing: 'ease-out', fill: 'both' }));
 const doing = (what: Doing | null) => {
   if (what) document.documentElement.dataset.dive = what;
   else delete document.documentElement.dataset.dive;
@@ -44,6 +53,7 @@ const doing = (what: Doing | null) => {
 function begin() {
   busy = true;
   root().inert = true;
+  hush(LONGEST);
   clearTimeout(timer);
   timer = window.setTimeout(end, LONGEST);
 }
@@ -51,84 +61,103 @@ function begin() {
 /** Puts everything back as it should be, wherever it had got to. */
 function end() {
   clearTimeout(timer);
-  sheet?.remove();
+  hush(0);
+  sheet?.root.remove();
   sheet = going = coming = null;
   busy = false;
   root().inert = false;
   doing(null);
 }
 
-/** Shows this over everything. */
+/** Lays this over everything, with a shade under it. */
 function lay(picture: HTMLElement) {
-  sheet?.remove();
-  picture.className = 'dive-cover';
-  picture.setAttribute('aria-hidden', 'true');
-  document.body.append(picture);
-  sheet = picture;
+  sheet?.root.remove();
+  const [cloth, shade] = [document.createElement('div'), document.createElement('div')];
+  cloth.className = 'dive-cover';
+  cloth.setAttribute('aria-hidden', 'true');
+  shade.className = 'dive-shade';
+  cloth.append(shade, picture);
+  document.body.append(cloth);
+  sheet = { root: cloth, shade };
+  return sheet;
 }
-function lift(time: number): Promise<void> {
-  const picture = sheet;
-  if (!picture) return Promise.resolve();
-  const fading = picture.animate([{ opacity: 1 }, { opacity: 0 }], { duration: time, easing: 'ease-out', fill: 'forwards' });
-  return new Promise((done) => {
-    fading.onfinish = fading.oncancel = () => {
-      picture.remove();
-      if (sheet === picture) sheet = null;
-      done();
-    };
-  });
+async function lift(time: number) {
+  const from = sheet;
+  if (!from) return;
+  await fade(from.root, 0, time);
+  from.root.remove();
+  if (sheet === from) sheet = null;
 }
 
 const glassOf = () => document.querySelector<HTMLElement>('.handheld-picture');
-/** Moves and enlarges a page so its glass fills the window. The page's own corner is where it's measured from. */
-function throughGlass(page: HTMLElement, glass: DOMRect) {
-  const at = page.getBoundingClientRect();
-  const { scale, x, y } = cover(glass, innerWidth, innerHeight);
-  const close = `translate(${x + at.left * scale - at.left}px, ${y + at.top * scale - at.top}px) scale(${scale})`;
-  const [cx, cy] = [glass.left + glass.width / 2 - at.left, glass.top + glass.height / 2 - at.top];
-  const back = (k: number) => `translate(${cx * (1 - k)}px, ${cy * (1 - k)}px) scale(${k})`;
-  return { close, back, at: { left: glass.left * scale + x, top: glass.top * scale + y, width: glass.width * scale, height: glass.height * scale } };
+const inWindow = (box: DOMRect | undefined): box is DOMRect => !!box && box.width > 0 && box.bottom >= 40 && box.top <= innerHeight - 40;
+
+/** A picture of the screen and the frame around it, lying right over them, and how it moves so the glass fills the window. */
+function faceOf(glass: HTMLElement, box: DOMRect) {
+  const [bezel, screen, seen] = [glass.closest<HTMLElement>('.handheld-bezel')!, glass.closest<HTMLElement>('.handheld-screen')!, glass.querySelector('canvas')];
+  const at = bezel.getBoundingClientRect();
+  const sharp = seen && seen.width > 0 ? seen.width / box.width : 1;
+  const face = document.createElement('canvas');
+  face.className = 'dive-face';
+  [face.width, face.height] = [Math.max(1, Math.round(at.width * sharp)), Math.max(1, Math.round(at.height * sharp))];
+  Object.assign(face.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
+  const pen = face.getContext('2d');
+  if (pen) {
+    pen.scale(face.width / at.width, face.height / at.height);
+    const plate = (of: HTMLElement, color: string) => {
+      const [edge, style] = [of.getBoundingClientRect(), getComputedStyle(of)];
+      const [x = 0, y = x] = style.borderTopLeftRadius.split(' ').map((r) => parseFloat(r) || 0);
+      pen.beginPath();
+      pen.roundRect(edge.left - at.left, edge.top - at.top, edge.width, edge.height, { x, y });
+      pen.fillStyle = color;
+      pen.fill();
+    };
+    plate(bezel, getComputedStyle(bezel).backgroundColor);
+    plate(screen, getComputedStyle(document.documentElement).getPropertyValue('--tube').trim());
+    pen.clip();
+    if (seen && seen.width > 0 && seen.height > 0) pen.drawImage(seen, box.left - at.left, box.top - at.top, box.width, box.height);
+  }
+  const { scale, x, y } = cover(box, innerWidth, innerHeight);
+  const [cx, cy] = [box.left + box.width / 2 - at.left, box.top + box.height / 2 - at.top];
+  return {
+    face,
+    close: `translate(${x + at.left * scale - at.left}px, ${y + at.top * scale - at.top}px) scale(${scale})`,
+    back: (k: number) => `translate(${cx * (1 - k)}px, ${cy * (1 - k)}px) scale(${k})`,
+  };
 }
 
 /** Opens a run by going in through the screen. `prepare` starts loading it on the way. */
 export async function diveIn(run: string, open: () => void, prepare: () => void) {
   if (busy) return;
   const glass = glassOf();
-  const page = document.querySelector<HTMLElement>('.home');
   const box = glass?.getBoundingClientRect();
-  if (isCalm() || !glass || !page || !box || box.width === 0 || box.bottom < 40 || box.top > innerHeight - 40) return open();
+  if (isCalm() || !glass || !inWindow(box)) return open();
   begin();
   doing('glass');
   prepare();
-  document.querySelector('.handheld-select')?.animate([{ translate: '0 0' }, { translate: '0 7px', offset: 0.4 }, { translate: '0 0' }], { duration: PRESS, easing: 'ease-out' });
-  await wait(PRESS);
-  if (!busy) return;
+  document.querySelector('.handheld-select')?.animate([{ translate: '0 0' }, { translate: '0 7px', offset: 0.4 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' });
   shape = box.width / box.height;
-  const { close, back, at } = throughGlass(page, box);
-  document.querySelector('.handheld-read')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DIVE * 0.55, fill: 'forwards' });
-  page.style.transformOrigin = '0 0';
-  const rush = page.animate([{ transform: 'none', easing: 'ease-out' }, { transform: back(0.965), offset: 0.28, easing: 'cubic-bezier(.6, 0, .8, .5)' }, { transform: close }], { duration: DIVE, fill: 'forwards' });
-  await new Promise<void>((done) => (rush.onfinish = rush.oncancel = () => done()));
-  if (!busy) {
-    // It took too long, so the page is wanted back as it was.
-    rush.cancel();
-    return;
-  }
-  const seen = glass.querySelector('canvas');
-  const picture = document.createElement('canvas');
-  [picture.width, picture.height] = [Math.max(1, seen?.width ?? 1), Math.max(1, seen?.height ?? 1)];
-  if (seen) picture.getContext('2d')?.drawImage(seen, 0, 0);
-  Object.assign(picture.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
-  lay(picture);
-  going = { run, landing: landingFor(shape, innerWidth, innerHeight) };
+  const { face, close, back } = faceOf(glass, box);
+  const { shade } = lay(face);
+  void fade(face, 1, PRESS);
+  const grown = over(
+    face.animate([{ transform: 'none', easing: 'ease-out' }, { transform: back(0.965), offset: 0.24, easing: 'cubic-bezier(.6, 0, .75, .6)' }, { transform: close }], { duration: GROW, delay: PRESS, fill: 'both' }),
+  );
+  await fade(shade, 1, GROW * SHUT * 0.8, PRESS + GROW * SHUT * 0.2);
+  // It may have taken too long, and the page is wanted back.
+  if (!busy) return;
+  going = { run, landing: landingFor(shape, innerWidth, innerHeight), grown };
   doing('in');
   open();
 }
 
 /** For the map that opens after a dive: where the glass had its landmark. Null when it wasn't opened that way. */
 export const landingOn = (run: string): Landing | null => (going?.run === run ? going.landing : null);
-/** The map is drawn, so the glass can go. */
-export const uncover = () => lift(HANDOVER);
+/** The map is drawn, so the glass can go once it has filled the window. */
+export async function uncover() {
+  await going?.grown;
+  void lift(HANDOVER);
+}
 /** The map can be seen, so everything around it comes in. */
 export async function showControls() {
   if (!going) return;
@@ -157,6 +186,7 @@ export async function comeOut() {
   if (!from || isCalm() || !from.seen()) return navigate('/');
   begin();
   doing('out');
+  prepareHome();
   const picture = await from.leave(landingFor(shape, innerWidth, innerHeight));
   if (!busy) return;
   lay(picture);
@@ -173,21 +203,24 @@ export const comingOut = (event: MouseEvent) => {
 
 /** The run that was just left, which belongs in the slot. */
 export const comingFrom = () => coming;
-/** The handheld has its cartridge, so the page draws back from its glass. */
+/** The handheld has its cartridge, so its screen draws back into place. */
 export async function emerge() {
   if (!coming) return;
   coming = null;
-  // Time for the screen to be drawn
+  // Time for the page to be drawn
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  if (!busy || !sheet) return;
+  const { root: cloth, shade } = sheet;
+  const glass = glassOf();
+  const box = glass?.getBoundingClientRect();
+  if (!glass || !inWindow(box)) return end();
+  const { face, close, back } = faceOf(glass, box);
+  const picture = shade.nextElementSibling as HTMLElement;
+  cloth.insertBefore(face, picture);
+  void fade(picture, 0, UNCOVER);
+  void fade(shade, 0, SHRINK * 0.7, SHRINK * 0.15);
+  await over(face.animate([{ transform: close, easing: 'cubic-bezier(.2, .6, .3, 1)' }, { transform: back(0.98), offset: 0.76, easing: 'ease-in-out' }, { transform: 'none' }], { duration: SHRINK, fill: 'both' }));
   if (!busy) return;
-  const page = document.querySelector<HTMLElement>('.home');
-  const box = glassOf()?.getBoundingClientRect();
-  if (!page || !box || box.width === 0) return end();
-  const { close, back } = throughGlass(page, box);
-  page.style.transformOrigin = '0 0';
-  const out = page.animate([{ transform: close, easing: 'cubic-bezier(.2, .6, .3, 1)' }, { transform: back(0.975), offset: 0.72, easing: 'ease-in-out' }, { transform: 'none' }], { duration: EMERGE });
-  void lift(UNCOVER);
-  await new Promise<void>((done) => (out.onfinish = out.oncancel = () => done()));
-  page.style.transformOrigin = '';
+  await fade(face, 0, BLEND);
   end();
 }

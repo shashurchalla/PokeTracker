@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Failed, Waiting } from '../components/pieces';
+import { loadAhead, whileSaving } from '../data/ahead';
 import { store } from '../data/store';
 import type { AttemptDetails, CartridgeColor, Player, Run, RunDetails, RunRule } from '../data/store';
 import { messageOf } from '../data/useAction';
@@ -99,20 +100,9 @@ function only(attempt: AttemptDetails, playerId: string): AttemptDetails {
 const openOf = (attempts: AttemptDetails[]) => attempts.find((d) => d.attempt.ended_at === null) ?? attempts.at(-1)!;
 const NO_LINK = 'no link';
 
-let prepared: { id: string; at: number; loading: Promise<RunData> } | null = null;
+const ahead = loadAhead<RunData>();
 /** Starts loading a run that's about to be opened. */
-export function prepareRun(id: string) {
-  const loading = loadRun({ run: id }, null);
-  // If it fails, opening it tries again and says what's wrong.
-  loading.catch(() => {});
-  prepared = { id, at: Date.now(), loading };
-}
-/** What was loaded ahead, once, and only while it's fresh. */
-function takePrepared(id: string): Promise<RunData> | null {
-  const ready = prepared?.id === id && Date.now() - prepared.at < 5000 ? prepared.loading : null;
-  prepared = null;
-  return ready;
-}
+export const prepareRun = (id: string) => ahead.start(id, () => loadRun({ run: id }, null));
 
 /** A map that won't load doesn't keep the run closed. */
 const mapsOf = (run: Run): Promise<Sheet[]> => (run.game_data === null ? loadMaps(run.game_id).catch(() => []) : Promise.resolve([]));
@@ -155,15 +145,16 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
   const load = useCallback(async () => {
     const mine = ++turn.current;
     try {
-      const ahead = shared || latest.current ? null : takePrepared(id);
-      const loaded = (await ahead?.catch(() => null)) ?? (await loadRun(shared ? { token: id } : { run: id }, latest.current));
+      const early = shared || latest.current ? null : ahead.take(id);
+      // If that failed, trying again says what's wrong.
+      const loaded = (await early?.catch(() => null)) ?? (await loadRun(shared ? { token: id } : { run: id }, latest.current));
       // An answer that was overtaken by a newer one is out of date.
       if (mine !== turn.current) return;
       latest.current = loaded;
       setData(loaded);
       setFailure(null);
       // A friend may have done something since it was loaded ahead.
-      if (ahead && loaded.details.players.length > 1) again.current();
+      if (early && loaded.details.players.length > 1) again.current();
     } catch (error) {
       if (mine !== turn.current) return;
       if (error instanceof Error && error.message === NO_LINK) setStopped(true);
@@ -189,7 +180,7 @@ export function RunFrame({ source, playerId, children }: FrameProps) {
         }
       });
       queue.current = step;
-      return step;
+      return whileSaving(step);
     },
     [load],
   );

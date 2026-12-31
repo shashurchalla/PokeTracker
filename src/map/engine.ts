@@ -491,7 +491,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
     async arrive(shown: () => Promise<void>) {
       await shown();
       if (gone) return;
-      await fly(whereNow(), 1500, inOut);
+      await fly(whereNow(), 1050, inOut);
       landing = null;
       full = false;
       if (gone) return;
@@ -502,7 +502,7 @@ export function startMap({ of, root, ground, live, free, buttons, onPick }: Part
       full = true;
       size();
       const stop = scene.atlas.stops[center()];
-      if (stop) await fly(landedAt(stop, view.width, view.height, inFree(to)), 1000, inOut);
+      if (stop) await fly(landedAt(stop, view.width, view.height, inFree(to)), 680, inOut);
       const picture = document.createElement('canvas');
       [picture.width, picture.height] = [ground.width, ground.height];
       const pen = picture.getContext('2d');

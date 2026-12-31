@@ -5,6 +5,7 @@ import { tubeOf } from './tube';
 import { SHAPES } from './places';
 import type { Place } from './places';
 import { spring } from './spring';
+import { comingFrom } from '../map/dive';
 
 interface Scene {
   place: Place;
@@ -35,6 +36,8 @@ export function ScreenArt(scene: Scene) {
   const wanted = useRef(scene);
   wanted.current = scene;
   const changed = useRef(() => {});
+  /** Someone coming out of a run has the place in view already, so it doesn't rise again. */
+  const standing = useRef(comingFrom() !== null);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -240,6 +243,10 @@ export function ScreenArt(scene: Scene) {
     };
     rise.to = 1;
     along.to = shown.done * (STOPS - 1);
+    if (standing.current) {
+      rest();
+      draw();
+    }
 
     const watch = new IntersectionObserver((entries) => {
       seen = entries.at(-1)!.isIntersecting;
